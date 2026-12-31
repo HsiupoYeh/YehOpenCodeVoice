@@ -1,0 +1,745 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YehOpenCodeVoice 使用手冊</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --fg: #1f2328;
+    --fg-muted: #59636e;
+    --canvas: #ffffff;
+    --canvas-subtle: #f6f8fa;
+    --border: #d1d9e0;
+    --border-muted: #d1d9e080;
+    --accent: #0969da;
+    --code-bg: rgba(175, 184, 193, 0.2);
+    --note: #0969da;
+    --tip: #1a7f37;
+    --important: #8250df;
+    --warning: #9a6700;
+    --caution: #d1242f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --fg: #e6edf3;
+      --fg-muted: #9198a1;
+      --canvas: #0d1117;
+      --canvas-subtle: #151b23;
+      --border: #3d444d;
+      --border-muted: #3d444db3;
+      --accent: #4493f8;
+      --code-bg: rgba(101, 108, 118, 0.2);
+      --note: #4493f8;
+      --tip: #3fb950;
+      --important: #ab7df8;
+      --warning: #d29922;
+      --caution: #f85149;
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--fg);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans",
+      "Microsoft JhengHei UI", "Microsoft JhengHei", Helvetica, Arial, sans-serif;
+    font-size: 16px;
+    line-height: 1.5;
+    word-wrap: break-word;
+  }
+  .markdown-body {
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 32px 32px 48px;
+  }
+  .markdown-body > :first-child { margin-top: 0 !important; }
+  .markdown-body > :last-child { margin-bottom: 0 !important; }
+  h1, h2, h3, h4 {
+    margin-top: 24px;
+    margin-bottom: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+  h1 { font-size: 2em; padding-bottom: .3em; border-bottom: 1px solid var(--border-muted); }
+  h2 { font-size: 1.5em; padding-bottom: .3em; border-bottom: 1px solid var(--border-muted); }
+  h3 { font-size: 1.25em; }
+  h4 { font-size: 1em; }
+  p { margin-top: 0; margin-bottom: 16px; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  strong { font-weight: 600; }
+  ul, ol { margin-top: 0; margin-bottom: 16px; padding-left: 2em; }
+  li + li { margin-top: .25em; }
+  li > p { margin-bottom: 8px; }
+  hr { height: .25em; padding: 0; margin: 24px 0; background: var(--border); border: 0; }
+  code {
+    font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas,
+      "Liberation Mono", monospace;
+    font-size: 85%;
+    padding: .2em .4em;
+    margin: 0;
+    background: var(--code-bg);
+    border-radius: 6px;
+    white-space: break-spaces;
+  }
+  pre {
+    margin-top: 0;
+    margin-bottom: 16px;
+    padding: 16px;
+    overflow: auto;
+    line-height: 1.45;
+    background: var(--canvas-subtle);
+    border-radius: 6px;
+    font-size: 85%;
+  }
+  pre code {
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    font-size: 100%;
+    white-space: pre;
+    word-break: normal;
+  }
+  blockquote {
+    margin: 0 0 16px;
+    padding: 0 1em;
+    color: var(--fg-muted);
+    border-left: .25em solid var(--border);
+  }
+  blockquote > :first-child { margin-top: 0; }
+  blockquote > :last-child { margin-bottom: 0; }
+  .table-wrap { margin-top: 0; margin-bottom: 16px; overflow-x: auto; }
+  table { border-collapse: collapse; border-spacing: 0; width: max-content; max-width: 100%; }
+  th, td { padding: 6px 13px; border: 1px solid var(--border); }
+  th { font-weight: 600; }
+  tbody tr:nth-child(2n) { background: var(--canvas-subtle); }
+  .markdown-alert {
+    margin-bottom: 16px;
+    padding: 8px 16px;
+    color: inherit;
+    border-left: .25em solid var(--border);
+  }
+  .markdown-alert > :first-child { margin-top: 0; }
+  .markdown-alert > :last-child { margin-bottom: 0; }
+  .markdown-alert-title {
+    display: flex;
+    align-items: center;
+    margin-bottom: 4px;
+    font-weight: 600;
+    line-height: 1;
+  }
+  .markdown-alert-title svg { margin-right: 8px; fill: currentColor; }
+  .markdown-alert-note { border-left-color: var(--note); }
+  .markdown-alert-note .markdown-alert-title { color: var(--note); }
+  .markdown-alert-tip { border-left-color: var(--tip); }
+  .markdown-alert-tip .markdown-alert-title { color: var(--tip); }
+  .markdown-alert-important { border-left-color: var(--important); }
+  .markdown-alert-important .markdown-alert-title { color: var(--important); }
+  .markdown-alert-warning { border-left-color: var(--warning); }
+  .markdown-alert-warning .markdown-alert-title { color: var(--warning); }
+  .markdown-alert-caution { border-left-color: var(--caution); }
+  .markdown-alert-caution .markdown-alert-title { color: var(--caution); }
+  .meta { color: var(--fg-muted); font-size: 14px; }
+  @media (max-width: 767px) {
+    .markdown-body { padding: 16px; }
+  }
+  @media print {
+    body { background: #fff; color: #000; }
+    .markdown-body { max-width: none; padding: 0; }
+  }
+</style>
+</head>
+<body>
+<article class="markdown-body">
+
+<h1>YehOpenCodeVoice 使用手冊</h1>
+
+<p>把這台電腦上的 <strong>OpenCode 網頁介面</strong>透過 OpenTunnel 變成一個公開的 HTTPS 網址，並且在瀏覽器裡加入<strong>語音輸入</strong>：手機或電腦打開公開網址就能用 OpenCode，按一下麥克風即可說話，文字會邊講邊顯示、停頓後自動定稿並插入 OpenCode 的提示詞框。語音辨識完全在手機／瀏覽器端以 WASM 執行，音訊不會上傳；不需要安裝 App、瀏覽器擴充功能或 Tampermonkey，也不必修改 OpenCode 的任何檔案。</p>
+
+<p class="meta">適用版本：v20261227b　｜　系統：Windows 10／11 64 位元　｜　作者：HsiupoYeh</p>
+
+<div class="markdown-alert markdown-alert-note">
+<p class="markdown-alert-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>注意</p>
+<p>本程式會把 OpenCode 的網頁介面公開到網際網路，並提供一次性配對連結。任何取得有效登入 session 的人都能透過公開網址操作你的 OpenCode；OpenCode 本身的登入保護仍然有效，請只把 QR Code／連結分享給自己信任的裝置。不使用時請按「停止」或「停用服務」。</p>
+</div>
+
+<h2 id="before-install">安裝前準備</h2>
+
+<ul>
+  <li>Windows 10 或 Windows 11（64 位元），以及一個系統管理員帳號。</li>
+  <li><strong>OpenCode 桌面版已安裝</strong>（它會啟動共享的背景服務；預設資料檔在 <code>%USERPROFILE%\.local\state\opencode\service.json</code>）。本程式直接接上這個共享服務，和桌面版／CLI 共用同一個 server、同一份聊天 session，<strong>不會</strong>另開第二套，也不會修改 OpenCode 設定。</li>
+  <li>電腦可以連上 <code>https://opentunnel.xyz</code> 與 <code>wss://opentunnel.xyz</code>（HTTPS／443）。<strong>不需要開放 Windows 防火牆</strong>：對外 HTTPS 由 OpenTunnel 公開橋接提供，本機閘道只監聽 <code>127.0.0.1</code>，程式不會新增防火牆規則；若出現要求允許防火牆的提示，屬於不正常的警告，請勿開放。</li>
+  <li>手機或電腦使用新版 Chrome／Edge／Safari／Firefox 開啟公開網址（需支援 WebAssembly、Web Worker、getUserMedia；iPhone 建議 iOS 16 以上）。</li>
+</ul>
+
+<h2 id="install">安裝</h2>
+
+<ol>
+  <li>執行 <code>YehOpenCodeVoice-Setup-v20261227b.exe</code>。出現「使用者帳戶控制」提示時按<strong>是</strong>。</li>
+  <li>安裝畫面只有一頁：
+    <ul>
+      <li><strong>安裝位置</strong>：<code>C:\YehOpenCodeVoice</code> 顯示在編輯框裡，不能編輯；旁邊的「瀏覽」按鈕也不能按。所有程式、模型、設定、tunnel 資料與日誌都放在這個資料夾。</li>
+      <li><strong>建立桌面捷徑</strong>：預設勾選；取消勾選就只建立開始選單捷徑。</li>
+      <li><strong>目標資料夾必須完全空白</strong>：安裝前會檢查 <code>C:\YehOpenCodeVoice</code>。只要裡面有任何檔案或資料夾，或系統中仍有舊版安裝記錄、Windows 服務、執行中的主程式，安裝程式就會停止並提示先移除舊的；它<strong>不會</strong>覆蓋、保留或刪除既有內容。靜默安裝遇到這些情況會直接中止（離開碼 <code>2</code>）。</li>
+    </ul>
+  </li>
+  <li>按「安裝」，等待檔案複製（安裝包已內含約 256 MB 的語音模型，需要一點時間），完成頁出現後按「完成」。</li>
+</ol>
+
+<div class="markdown-alert markdown-alert-important">
+<p class="markdown-alert-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v12.5A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25Zm7.25 3.5v4.5a.75.75 0 0 1-1.5 0v-4.5a.75.75 0 0 1 1.5 0ZM8 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>重要</p>
+<p>安裝完成後<strong>不會</strong>自動開啟程式，也<strong>不會</strong>自動啟用或啟動 Windows 服務。要使用時請自行從桌面或開始選單開啟。</p>
+</div>
+
+<p>安裝後的資料夾固定為 <code>C:\YehOpenCodeVoice</code>，內容如下。其中 <code>data</code>、<code>config</code>、<code>logs</code> 是安裝時建立好的空資料夾；<code>ads</code> 內含四張預設廣告圖；<code>url.txt</code> 要第一次啟動後才會出現：</p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>路徑</th><th>說明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>YehOpenCodeVoice.exe</code></td><td>主程式（控制台）；服務模式與 Tray 也是由它執行。</td></tr>
+<tr><td><code>Uninstall.exe</code></td><td>解除安裝程式。</td></tr>
+<tr><td><code>HOWTO.html</code></td><td>本使用手冊（就是您現在看的這一份）。</td></tr>
+<tr><td><code>licenses\THIRD-PARTY-NOTICES.txt</code></td><td>第三方軟體與模型的完整授權清單、來源聲明與授權全文：散布元件（Go 1.27.4、gorilla/websocket、lxn/walk、lxn/win、go-qrcode、golang.org/x/sys、govaluate、opencc-js、opencc-data、sherpa-onnx、ONNX Runtime、Silero VAD、SenseVoiceSmall／FunASR Model License v1.1、NSIS 3.13 與 Modern UI 2）與建置工具（Go 工具鏈、rsrc、NSIS makensis）分開盤點，另含本專案自身著作權與授權說明。</td></tr>
+<tr><td><code>models\sherpa\</code></td><td>語音模型檔（6 個檔案，約 256 MB）：SenseVoice int8 辨識模型＋ Silero VAD，由主機提供給瀏覽器下載一次。</td></tr>
+<tr><td><code>ads\</code></td><td>四張 16:9 預設廣告圖（<code>ad-320x180.png</code>、<code>ad-480x270.png</code>、<code>ad-640x360.png</code>、<code>ad-960x540.png</code>），供「驗證碼配對」的驗證頁顯示；可用同名 PNG 覆蓋替換。</td></tr>
+<tr><td><code>config\</code></td><td>設定資料夾；第一次啟動後產生 <code>config.json</code>，「驗證碼配對」啟用後另有 <code>recovery.json</code>。</td></tr>
+<tr><td><code>data\</code></td><td>tunnel 身分、金鑰與憑證等資料。</td></tr>
+<tr><td><code>logs\</code></td><td>執行日誌 <code>voice.log</code>。</td></tr>
+<tr><td><code>url.txt</code></td><td>目前的公開網址（啟動並建立 tunnel 後產生）。</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="first-run">第一次使用</h2>
+
+<ol>
+  <li>先開啟電腦上的 <strong>OpenCode 桌面版</strong>（讓它的共享背景服務運作中）。</li>
+  <li>雙擊桌面上的 <strong>YehOpenCodeVoice</strong>（或從開始選單開啟）。出現「使用者帳戶控制」提示時按<strong>是</strong>。</li>
+  <li>控制台開啟後，確認「OpenCode：已連線（版本 …）」；按<strong>「啟動」</strong>。這是<strong>前景模式</strong>：不需要安裝任何服務，關閉程式就會停止。</li>
+  <li>稍等幾秒，等「公開 URL」欄位出現 <code>https://yeh-voice.&lt;隨機識別碼&gt;.opentunnel.xyz</code> 這樣的網址，狀態列顯示執行中；下方 Route 行會顯示 <code>Route：yeh-voice（公開URL如上方）→ 本機閘道 127.0.0.1:8099 → OpenCode 127.0.0.1:&lt;連接埠&gt;</code>（OpenCode 未連線時最後一段為 <code>OpenCode（未連線）</code>）。</li>
+  <li>按<strong>「配對手機」</strong>，跳出「配對手機／裝置」視窗，裡面有 QR Code 與一次性連結（有效期倒數中）。用手機相機掃描 QR Code，或按「複製連結」傳到手機／另一台電腦的瀏覽器開啟。</li>
+  <li>手機開啟後會經過 OpenCode 的配對流程：由 <code>/auth/connect/&lt;配對碼&gt;</code> 換到 session 並跳到 OpenCode 首頁。配對碼<strong>限時且只能使用一次</strong>；過期或已用過時，請在電腦控制台按「重新產生」。</li>
+  <li>之後手機只要開同一個公開網址（或把它加到主畫面）就能直接用 OpenCode，不需要重新配對。</li>
+  <li>（選用）若希望在手機／電腦遺失登入時不用回頭操作電腦，可在控制台切到<strong>「驗證碼配對」</strong>分頁，填入自己的私人 Discord Webhook 並啟用；詳見下方「驗證碼配對（遺失配對時自行取得配對連結）」。</li>
+</ol>
+
+<p>按視窗右上角的 <strong>X</strong> 或按「縮到 Tray」都會把控制台藏到系統匣（右下角通知區域），通道<strong>不會中斷</strong>；按<strong>最小化</strong>（－）則是像一般視窗一樣縮到工作列，不會隱藏到 Tray。從系統匣圖示按左鍵或選「開啟控制台」可以再叫回來；再次執行 <code>YehOpenCodeVoice.exe</code>（雙擊桌面圖示）也會把既有控制台叫回前景，即使它藏在 Tray、已最小化、正在開配對視窗或剛啟動中。</p>
+
+<p>系統匣圖示按右鍵有：<strong>開啟控制台、配對手機、啟動、停止、結束</strong>。只有這裡的「結束」才會真正結束控制台與前景程式，已啟用的 Windows 服務會繼續運作。</p>
+
+<h3 id="pair-phone">配對手機／裝置對話框</h3>
+
+<ul>
+  <li><strong>QR Code</strong>：內容是走公開網址的一次性配對連結（<code>https://yeh-voice.&lt;tunnel-id&gt;.opentunnel.xyz/auth/connect/&lt;配對碼&gt;</code>）；用手機相機掃描即可。QR Code 固定顯示 320×320 邏輯像素，配對視窗大小由版面內容決定。</li>
+  <li><strong>複製連結</strong>：把同一條連結複製到剪貼簿，可傳給另一台電腦或平板。</li>
+  <li><strong>在電腦開啟</strong>：用系統預設瀏覽器開啟這條連結，適合先在電腦上試用，或複製到別台裝置。</li>
+  <li><strong>重新產生</strong>：舊的配對碼立即失效，換成新的 QR Code 與連結（有效期重新計算）。</li>
+  <li>配對碼由 OpenCode 共享服務本身產生與驗證；本程式只負責把公開網址和配對碼接起來，<strong>不會</strong>看到或儲存你輸入的密碼，也不做假登入。</li>
+  <li>尚未啟動通道、或尚未取得公開網址時按「配對手機」，會提示先按「啟動」。</li>
+</ul>
+
+<h2 id="first-voice">在手機／瀏覽器上使用語音輸入</h2>
+
+<ol>
+  <li>打開 OpenCode 頁面後，在畫面右下角（OpenCode 送出列上方）會看到一個<strong>圓形麥克風浮動按鈕</strong>（唯一按鈕）。短按：就緒後直接開始／停止聆聽；尚未就緒（灰球）時先讀取快取，模型已在快取就從快取載入（變成深色就緒後要再按一次才開始聆聽），模型尚未下載或載入錯誤時只在畫面短暫提示、不會開啟面板；任何狀態下短按都不會開關面板。<strong>原地按住 0.6 秒</strong>（按住時有進度圈）：任何狀態下都能開啟或關閉設定面板，聆聽中開啟面板不會停止收音。電腦上也可以按 <strong>Alt+V</strong> 開始／停止聆聽、<strong>Alt+M</strong> 開關面板（收合為線時兩者均無效）。</li>
+  <li><strong>收合為線</strong>：按住麥克風後往任何方向移動超過約 12px，圓圈會跟著手指／滑鼠移動；放開後不分方向都會滑向畫面右側並收合成一條細線（極簡、不顯示文字、圖示或圓點，只有狀態色：灰＝未就緒（含下載、初始化與錯誤）、深色近黑＝就緒、紅＝聆聽中、橘＝說話中）。就緒的深色細線有極細亮邊與淡陰影，在深淺背景都看得見；紅線不會脈衝。收合時面板會關閉、字幕與即時文字全部隱藏、右上圓點也隱藏；聆聽中收合仍會繼續收音。收合只在目前頁面有效，<strong>重新整理或重開 PWA 圖示後一律回到右下角圓形麥克風</strong>（面板收起、不聆聽）；<strong>只能點一下細線展開</strong>回右下角麥克風，聆聽中點線只展開、不會停止收音；長按、拖動、滑動、右鍵都不能開啟設定或切換聆聽。不儲存位置。</li>
+  <li><strong>第一次使用請原地按住麥克風 0.6 秒開啟設定面板</strong>，不會自動下載模型；短按灰色麥克風只會從快取載入已下載的模型，尚未下載或載入錯誤時只在畫面短暫提示、不開面板；模型就緒後短按麥克風直接開始／停止聆聽。任何時候要開啟或關閉面板改設定、匯出模型，一律<strong>原地按住麥克風 0.6 秒</strong>（聆聽中長按不會停止收音）。狀態列顯示「尚未啟用語音模型」，面板中有兩個選擇：
+    <ul>
+      <li><strong>按「下載語音模型（約 256 MB，只下載一次）」</strong>：
+        <ul>
+          <li>由電腦主機透過公開 HTTPS 網址傳送全部 6 個 sherpa-onnx 檔案，存進這個瀏覽器的 Cache Storage。速度受電腦上傳頻寬限制（實測約 0.4 MB/s 時約 10 分鐘）。</li>
+        </ul>
+        上方有進度條、MB 數、<strong>下載速度</strong>（例：速度 2.48 MB/s，以最近 5 秒傳輸量估算）與<strong>預估剩餘時間</strong>（例：預估剩餘 1 分 32 秒）；剛開始的前 1 秒會顯示「估算速度中…」。<strong>下載期間請保持連線、不要關閉分頁</strong>。想中止可按<strong>「取消下載」</strong>（已下載完成並通過驗證的檔案會留在快取，下次接續）。每個檔案下載後都會驗證大小與 SHA-256，不符就不寫入；全部完成後狀態變為「模型就緒」。</li>
+      <li><strong>「匯入模型檔（.zip）」</strong>：只接受<strong>單一 <code>.zip</code></strong>（先前按「匯出模型（.zip）」保存的 <code>YehOpenCodeVoice-sherpa-v2.0.4.zip</code>，見下方「匯出模型」）。在 iPhone「檔案」選取這一個 <code>.zip</code> 即可；選擇 6 個原始檔、多個檔案或非 <code>.zip</code> 一律拒絕。匯入的每個檔案都會先驗證（ZIP 另檢查 CRC32，再驗大小與 SHA-256）；<strong>驗證失敗的檔案會被拒絕</strong>並在面板列出原因，通過的才會存進瀏覽器快取，6 檔齊全時自動開始載入；缺的檔案之後仍會向主機下載。</li>
+    </ul>
+  </li>
+  <li>模型就緒後，再按麥克風（或面板裡的<strong>「開始聆聽」</strong>）。第一次使用時瀏覽器會詢問麥克風權限，請按<strong>允許</strong>。</li>
+  <li>對著麥克風說話：按鈕變成紅色脈動、狀態列顯示「聆聽中…」，開啟「即時預覽」時（預設開啟），面板的預覽區與提示詞框上方的<strong>字幕膠囊</strong>會<strong>即時顯示正在辨識中的文字</strong>（只顯示、不會插入提示詞框）。中文輸出預設已用內建 OpenCC 轉成<strong>繁體中文（台灣用語）</strong>，不需要額外安裝或連外。聆聽中短按字幕膠囊可切換「讀寫模式」／「指令模式」（不中斷收音），長按字幕膠囊 0.6 秒可顯示或收起六顆編輯按鈕，詳見下方「字幕膠囊與聲控編輯指令」。</li>
+  <li>說完一段後自然停頓（約 1 秒），語音活動偵測（Silero VAD）會判定句子結束，文字自動定稿並<strong>插入 OpenCode 提示詞框的游標位置</strong>；提示詞框裡原本已輸入的文字會保留。插入後 OpenCode 的送出按鈕會由停用變成可用。</li>
+  <li>要停止時再按麥克風或按面板的<strong>「停止聆聽」</strong>。要送出時按 OpenCode 自己的送出按鈕，或按面板的<strong>「送出 ↵」</strong>。</li>
+  <li>想暫時收起麥克風：按住麥克風往任一方向拖動再放開，就會收合成右側細線；要再用時點一下細線展開回圓圈（詳見上方「收合為線」）。</li>
+  <li>模型存入瀏覽器快取後，<strong>重新整理、關掉分頁再開、重開瀏覽器</strong>都不需要重新下載（狀態自動變成就緒，約 1～2 秒完成載入）；換瀏覽器、清除網站資料或使用無痕模式時才需要重新下載／匯入。想避免重新下載，可在模型就緒後按面板<strong>「匯出模型（.zip）」</strong>保存一份（約 256 MB）；日後用「匯入模型檔」選這份 <code>.zip</code> 即可還原。</li>
+</ol>
+
+<h3 id="voice-panel">語音面板按鈕說明</h3>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>按鈕／區域</th><th>作用</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>麥克風浮動按鈕</strong></td><td>唯一浮動按鈕。短按（未拖動、未滿 0.6 秒）：就緒後開始／停止聆聽；尚未就緒時從快取載入模型（變成深色就緒後要再按一次才開始聆聽），模型尚未下載或載入錯誤時只在畫面短暫提示，任何狀態都不會開關面板。原地按住 0.6 秒：開啟或關閉設定面板（任何狀態都可用，不會停止收音；按住時有進度圈）。按住後移動超過約 12px：圓圈跟著手指／滑鼠移動，放開後不分方向收合到右側成為細線（不記住位置）。顏色（大圓球＋麥克風）：尚未就緒為灰球＋彩色麥克風（未下載模型／檢查中＝深灰藍麥克風、下載中＝藍麥克風、初始化中＝綠麥克風）；就緒＝深色近黑球＋白麥克風；聆聽中＝紅色脈動球＋白麥克風；說話中＝橘色球＋白麥克風；模型下載失敗或引擎錯誤＝深色球＋白麥克風。按鈕右上角另有一顆小圓點，只用來表示推播訂閱狀態（見下方「完成通知」）。開始／停止麥克風在 iPhone 可能需要一點時間；期間可再按麥克風，<strong>以最後一次按鍵為準</strong>：啟動中再按一次即取消停止，停止後再按一次即重新開始，重複多按不會卡住。</td></tr>
+<tr><td><strong>收合細線</strong></td><td>麥克風收合後的極簡細線（寬約 4px、高約 48px，無文字、無圖示、無圓點，只有狀態顏色：灰未就緒／深色近黑就緒／紅聆聽中（不脈衝）／橘說話中）。收合時面板關閉、字幕膠囊與浮動編輯按鈕全部隱藏、右上圓點也隱藏；若正在聆聽，收音會繼續但只能看到細線。只能<strong>短按一下展開</strong>回右下角麥克風；長按、拖動、滑動、右鍵、Alt+M／Alt+V 都無效。展開後才恢復字幕膠囊、圓點與控制（浮動按鈕維持收起）。收合只在目前頁面有效；重新整理頁面或重開 PWA 圖示後一律回到右下角圓形麥克風（面板收起、不聆聽）。</td></tr>
+<tr><td><strong>下載語音模型</strong></td><td>由電腦主機下載缺少的模型檔並存入瀏覽器快取；每個檔下載後驗證大小與 SHA-256，不符不寫入。失敗時按鈕變成「重新下載／重試模型」。模型已就緒後此按鈕會隱藏。</td></tr>
+<tr><td><strong>取消下載</strong></td><td>下載中或初始化中可用：立即中止下載並關閉 Worker；已下載完成並通過驗證的檔案留在快取，下次按「下載語音模型」接續。下載完成後此按鈕會隱藏。</td></tr>
+<tr><td><strong>匯入模型檔（.zip）</strong></td><td>只接受單一 <code>.zip</code>（先前匯出的備份）；選擇 6 個原始檔、多個檔案或非 <code>.zip</code> 一律拒絕。每個檔都會驗證大小與 SHA-256（ZIP 另驗 CRC32）；通過才寫入快取，失敗會在面板列出原因。</td></tr>
+<tr><td><strong>匯出模型（.zip）</strong></td><td>模型就緒後可用：把快取中 6 個已驗證的模型檔打包成 <code>YehOpenCodeVoice-sherpa-v2.0.4.zip</code>（約 256 MB）下載保存。日後清除快取、換手機或無痕視窗時，用「匯入模型檔」選這份 <code>.zip</code> 即可還原，不必重新下載。</td></tr>
+<tr><td><strong>語言</strong></td><td>自動（中／英／日／韓／粵）、中文、English、日本語、한국어、粵語；辨識語言。</td></tr>
+<tr><td><strong>繁體轉換</strong></td><td>以內建 OpenCC（opencc-js）在瀏覽器端把簡體轉繁體，即時預覽與定稿都適用：<strong>繁體中文（台灣用語，預設）</strong>、繁體中文（台灣字形）、繁體中文（香港）、不轉換（保留原文）。字典內嵌、第一次開頁面時載入一次並由 Service Worker 快取，離線可用、不經外部 CDN；開始聆聽前會等它載入完成（最多 4 秒）。</td></tr>
+<tr><td><strong>即時預覽</strong></td><td>勾選時邊說話邊在面板預覽區與字幕膠囊顯示辨識中的文字（不會插入提示詞框）；取消勾選則不顯示辨識中的文字，只在停頓定稿後插入提示詞框。</td></tr>
+<tr><td><strong>開始聆聽／停止聆聽</strong></td><td>開始或停止麥克風收音與 WASM 辨識。</td></tr>
+<tr><td><strong>送出 ↵</strong></td><td>把目前提示詞框內容送出（與 OpenCode 的送出按鈕相同）。框是空的或 OpenCode 尚未準備好時會提示。</td></tr>
+<tr><td><strong>檢查語音前端更新</strong></td><td>立即向主機確認語音前端內容指紋；有新版時更新瀏覽器快取並自動重新載入。平常開啟頁面或切回前景時也會自動檢查，正在聆聽時會等停止後再更新，不需要手動清除快取。</td></tr>
+<tr><td><strong>面板標題列</strong></td><td>最上方的「語音輸入 on-device」與右上角 <strong>✕</strong> 固定在面板頂端；往下捲動設定內容時標題列不會跟著捲走，隨時都能按 ✕ 關閉（桌機與手機都相同）。</td></tr>
+<tr><td><strong>完成通知（推播）區塊</strong></td><td>面板下方的「完成通知（iPhone／瀏覽器推播）」：<strong>訂閱推播</strong>（要求通知權限並向電腦主機訂閱 Web Push，也會給此裝置全新的 N 次額度；頁面載入或開啟面板時絕不會自動重新訂閱）、<strong>測試通知</strong>（請電腦主機立刻送一則測試推播，確認手機收得到；不扣也不補額度）、<strong>本機通知測試</strong>（不經推播，直接從這台手機／瀏覽器的 Service Worker 顯示一則通知，不扣也不補額度）、<strong>停用</strong>（按一下先跳出詢問窗：<strong>停用本裝置訂閱</strong>只取消這台的訂閱並從主機移除；<strong>停用所有裝置訂閱</strong>清空主機上全部訂閱，包含已移除或失效的殭屍訂閱，其他被清掉的裝置不會收到通知、也不會自動恢復，下次重新整理頁面後會顯示未訂閱並引導按「訂閱推播」重新訂閱；<strong>返回</strong>關閉詢問窗、什麼都不做。只要這台已訂閱，或主機上還有任何裝置訂閱（含殭屍訂閱），「停用」按鈕就能按）。狀態列會顯示尚未啟用／已啟用（含「此裝置推播額度：剩餘 X／N 次」與補滿、自動退訂規則）／權限被拒絕／主機金鑰已更新／已自動停用與原因，以及「上次手機回報」。狀態列下方另有一行「主機訂閱台數」，不論本機是否訂閱都會顯示主機目前共有幾台裝置已訂閱（0 台時顯示沒有裝置訂閱）。區塊最下方是「圖示與顏色」圖例（只在面板打開時出現、11px 小字、可換行不橫向捲動）：大圓球＋麥克風（未下載／檢查中、下載中、初始化中、就緒、聆聽中、說話中）、收合細線（未就緒、就緒、聆聽中、說話中）、右上圓點（已訂閱、未訂閱、已自動停用、通知權限被封鎖、狀態無法確認）。詳見下方「完成通知（推播）」。</td></tr>
+<tr><td><strong>✕</strong></td><td>關閉面板（模型與聆聽狀態不變）。</td></tr>
+<tr><td><strong>尚未配對提示／圓圈驚嘆號</strong></td><td>只在主機已啟用「驗證碼配對」且此裝置尚未登入 OpenCode 時顯示（位於完成通知區塊上方）；功能未啟用或已配對時完全不顯示。按圓圈驚嘆號開啟「驗證碼配對」對話框：上方顯示靜態廣告圖，下方拖曳滑桿對到主機隨機顯示的目標點並放開，看到綠色勾勾與「驗證成功」後按「發送驗證碼」→ 到私人 Discord 頻道查看 6 位數驗證碼 → 輸入後按「驗證並取得配對連結」→ 顯示一次性配對連結與 QR Code（可複製連結、開啟連結或下載 QR Code 原圖，不自動跳轉）。</td></tr>
+<tr><td><strong>字幕膠囊</strong></td><td>聆聽中在提示詞框上方、大圓球正上方（與大圓球、按鈕共用同一條右緣）顯示的深色玻璃膠囊：左側四根動態聲波、模式標籤與辨識文字（最多 3 行）。讀寫模式為天空藍色系（標籤「讀寫模式」、提示「請開始說話…」）；指令模式為紫羅蘭色系（標籤「指令模式」、提示「請說指令…」）。<strong>短按</strong>切換讀寫模式↔指令模式（不中斷收音，切換時丟棄當下正在聽的那句）；<strong>長按 0.6 秒</strong>顯示／收起上方的六顆編輯按鈕（按住時底部有進度條；未滿 0.6 秒放開視為短按；按住後滑動超過約 12px 取消長按與短按）；電腦上聚焦時可按 Enter／空白鍵切換模式。指令或按鈕的結果會短暫顯示約 1.2 秒，之後回到模式提示。收合為細線、停止聆聽或非聆聽時與按鈕一起隱藏；只要沒有再長按收起六顆按鈕，下次開始聆聽固定回到讀寫模式並自動再顯示按鈕（記憶存在瀏覽器，重新整理頁面也有效）。</td></tr>
+<tr><td><strong>六顆浮動編輯按鈕</strong></td><td>聆聽中長按字幕膠囊 0.6 秒開啟，位於字幕膠囊<strong>上方</strong>（由下往上：大圓球 → 字幕膠囊 → 按鈕），與大圓球、字幕膠囊共用同一條右緣；深色玻璃小膠囊（12px 字、小內距）。固定<strong>三欄兩排</strong>、欄位上下對齊（桌機與手機都相同，手機 390px 也不橫向捲動）：上排<strong>恢復、取消恢復、選取全部</strong>，下排<strong>刪除、換下一行、複製文字</strong>。與聲控指令共用同一套動作，不會搶走提示詞框的焦點或選取範圍。iPhone 按按鈕時若提示詞框原本沒有焦點，會開啟軟鍵盤，由瀏覽器原生把提示詞框帶進可視範圍；浮動按鈕、字幕膠囊與面板會自動讓開鍵盤、停在鍵盤上方（不會用程式移動 OpenCode 頁面或提示詞框）；已有焦點時不捲動畫面；鍵盤收起後浮動元件自動回到原位。停止聆聽或收合細線時先隱藏；只要沒有再長按收起，重新按麥克風開始聆聽時會自動再顯示（記憶存在瀏覽器，重新整理頁面也有效）。詳見下方「字幕膠囊與聲控編輯指令」。</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="voice-commands">字幕膠囊與聲控編輯指令</h3>
+
+<p>聆聽中只有<strong>字幕膠囊</strong>與大圓球是常駐可見的；不聆聽、停止聆聽、收合為細線時，字幕膠囊與浮動按鈕會一起隱藏。第一次使用按鈕預設收起；按鈕一旦由長按開啟，只要沒有再長按收起，停止聆聽或收合細線後再按麥克風開始聆聽時會自動再顯示（記憶存在瀏覽器，重新整理頁面也有效）。下次開始聆聽固定回到「讀寫模式」。</p>
+
+<ul>
+  <li><strong>短按字幕膠囊</strong>：切換「讀寫模式」↔「指令模式」，<strong>不中斷收音</strong>；切換時會清掉當下還在聽的那一句（不會插入或執行）。滑過微亮、按壓微縮；不使用麥克風 emoji。</li>
+  <li><strong>長按字幕膠囊 0.6 秒</strong>：顯示或收起六顆浮動編輯按鈕。按住時膠囊底部有進度條；未滿 0.6 秒放開視為短按；按住後滑動超過約 12px 會取消長按（不開按鈕、也不切換模式）。顯示或收起狀態會被記住：只有再長按一次收起按鈕，才會清除記憶。</li>
+  <li><strong>讀寫模式（預設）</strong>：純聽寫。停頓後文字插入提示詞框，說什麼都當成一般文字，<strong>絕不會執行指令</strong>——即使整句剛好是「恢復」「刪除」「重新講」「換下一行」或任何指令與別名，也照樣插入文字。要聲控編輯請短按字幕膠囊切到指令模式；六顆浮動按鈕在兩種模式下都可手動按。</li>
+  <li><strong>指令模式</strong>：每一句只用來比對指令、<strong>不插入文字</strong>；比對不到時丟棄該句並顯示「沒有這個指令」約 1.2 秒。所有編輯指令與下列「只在指令模式生效」的指令都可用；那些專用指令在讀寫模式會被當成一般文字插入。</li>
+  <li><strong>回饋</strong>：按下按鈕或語音指令的結果會短暫顯示在字幕膠囊約 1.2 秒，之後回到模式提示（讀寫：「請開始說話…」；指令：「請說指令…」）。</li>
+  <li><strong>比對方式</strong>：簡體先轉繁體（OpenCC <code>cn → twp</code>）、NFKC 正規化、去除空白標點與口語前後綴（前：請幫我一下／請幫我／請你／請您／請／幫我一下／幫我／麻煩你／麻煩／我要／我想／可以麻煩你／可以／能不能／那就／現在／先；後：一下／吧／好嗎／可以嗎／謝謝，可重複剝除），再整句精確比對別名。「重新講」「重講」不是指令：在指令模式說會被當成「沒有這個指令」，在讀寫模式則照常插入文字。多字或未完全符合的句子（例如「刪除上一次」「請幫我刪除之前的內容」）也一樣：讀寫模式照常插入文字，指令模式顯示「沒有這個指令」。</li>
+  <li><strong>恢復與取消恢復</strong>：所有語音與按鈕編輯動作（聽寫、換行、取代、刪除、清空、加標點、刪字等）都用快照式歷史記錄，最多 60 步，從開始聆聽起算；停止或重新開始聆聽會清空歷史，送出提示詞成功後也會重置。恢復＝還原上一個動作（撤銷）；取消恢復＝重做被撤銷的動作。被撤銷的分支在產生新動作後會截斷。</li>
+</ul>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>編輯指令（語音需在指令模式；或按對應的浮動按鈕）</th><th>允許的別名</th><th>作用</th></tr>
+</thead>
+<tbody>
+<tr><td>恢復</td><td>復原</td><td>還原上一個編輯動作並還原語音插入紀錄；沒有可恢復的動作時顯示「沒有可恢復的動作」。</td></tr>
+<tr><td>取消恢復</td><td>取消復原、回到復原前</td><td>重做被撤銷的動作（不稱「重做」）。</td></tr>
+<tr><td>刪除</td><td>刪掉</td><td>有選取文字（手動選取或先說「選取全部」）→ 刪除選取範圍並顯示「已刪除選取的文字」；沒有選取 → 刪除最後一次語音插入的那句並顯示「已刪除上一句」；沒有可刪的上一句 → 「沒有可刪除的上一句」。<strong>「刪除上一句」「刪掉上一句」「刪除選取」「刪掉選取」不是別名，不會觸發。</strong></td></tr>
+<tr><td>換下一行</td><td>換行、下一行</td><td>在游標位置換行，顯示「已換下一行」。</td></tr>
+<tr><td>選取全部</td><td>選擇全部、全選</td><td>選取提示詞框全部文字，顯示「已選取全部文字」。</td></tr>
+<tr><td>複製文字</td><td>複製內容、複製</td><td>複製選取的文字（沒有選取時複製全部文字）到剪貼簿，顯示「已複製 N 個字」。瀏覽器不允許自動複製時會改為選取文字並提示手動複製。</td></tr>
+<tr><td>全部清空</td><td>清空全部、全部清除</td><td>清空提示詞框，顯示「已全部清空」。提示詞框內原本文字也會一起清空，但可用「恢復」還原。</td></tr>
+<tr><td>刪掉最後一個字</td><td>刪除最後一個字、刪掉最後一字、刪除最後一字</td><td>有選取時刪除選取，否則刪除游標前一個字；顯示「已刪除最後一個字」。</td></tr>
+<tr><td>加句號</td><td>加上句號、句號</td><td>在游標位置加上「。」；加逗號／加問號／加驚嘆號（感嘆號）／加冒號同理，分別加上「，」「？」「！」「：」。</td></tr>
+<tr><td>移到最後</td><td>移到最後面、移到末尾、移到結尾</td><td>把游標移到提示詞框最後；移到最前面／移到最前／移到開頭則移到最前面。</td></tr>
+<tr><td>把 A 改成 B</td><td>改成、改為、換成、換為</td><td>把提示詞框內所有 A 換成 B（例：「把天氣改成心情」），顯示「已把「天氣」改成「心情」」；找不到 A 時顯示「找不到「A」」。</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>只在指令模式生效的指令</th><th>允許的別名</th><th>作用</th></tr>
+</thead>
+<tbody>
+<tr><td>送出提示詞</td><td>送出訊息、送出文字、送出</td><td>代按 OpenCode 的送出按鈕（框是空的或尚未準備好時會提示）；成功後重置歷史。</td></tr>
+<tr><td>停止聆聽</td><td>停止收音、結束聆聽</td><td>停止收音並隱藏字幕膠囊與按鈕。</td></tr>
+<tr><td>開啟設定</td><td>打開設定、開設定</td><td>開啟設定面板（不會停止收音）。</td></tr>
+<tr><td>關閉設定</td><td>關掉設定、關閉面板、收起設定</td><td>關閉設定面板。</td></tr>
+<tr><td>切換簡繁</td><td>切換繁體、切換簡體字形</td><td>切換「繁體轉換」為開啟或關閉（保留原文）。</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>六顆浮動編輯按鈕（上排：恢復、取消恢復、選取全部；下排：刪除、換下一行、複製文字）與上述聲控指令共用同一套動作。複製成功後若瀏覽器因權限無法讀取剪貼簿，屬正常情形；iPhone 部分版本若不允許自動複製，會自動選取文字並請你手動複製。麥克風圓球本身的手勢完全不變：短按開始／停止聆聽（就緒前短按從快取載入或顯示提示，不開面板）、長按 0.6 秒開關設定面板、拖動收合為細線。</p>
+
+<h3 id="pwa">加到手機主畫面（PWA）</h3>
+
+<ul>
+  <li><strong>iPhone（Safari）</strong>：開啟公開網址 → 分享按鈕 → 「加入主畫面」。圖示與名稱「OpenCode 語音輸入」會出現，之後從主畫面開啟即以全螢幕 App 樣式顯示。</li>
+  <li><strong>Android（Chrome）</strong>：開啟公開網址 → 右上角選單 → 「安裝應用程式」或「加到主畫面」。</li>
+  <li>主畫面圖示只是開啟同一個公開網址的捷徑；它和原本的瀏覽器分頁共用同一個網站的快取與登入狀態（同一個瀏覽器內）。</li>
+  <li><strong>iPhone 要收完成通知（Web Push）必須從主畫面圖示開啟</strong>：iPhone 建議 iOS 18.4 以上；iOS 16.4～18.3 可用但不穩定；低於 iOS 16.4 收不到通知。在 Safari 分頁裡無法啟用。其他瀏覽器未完整測試，不保證可用。</li>
+</ul>
+
+<h3 id="push">完成通知（iPhone／瀏覽器推播）</h3>
+
+<p>OpenCode 完成一件工作、執行失敗或需要你回答問題（提問／權限詢問）時，電腦主機上的 YehOpenCodeVoice 會發送一則推播通知到你有訂閱的裝置，iPhone 放在口袋或螢幕鎖定時也會跳出橫幅／鎖屏通知，點一下即開啟 OpenCode 頁面。若這台裝置的頁面正開在前景（正在看著 OpenCode），主機不會對它跳完成通知、也不扣額度；切到背景、鎖屏、關閉或改看其他 App 後恢復通知，其他已訂閱裝置照常收到；「測試通知」與「本機通知測試」照常顯示。通知標題一律「OpenCode」，內文為「✅ 任務完成」「❌ 執行失敗」「💬 請回答問題」；測試通知與本機通知測試不帶 Emoji，內文為「測試通知」「本機通知測試」。</p>
+
+<p><strong>瀏覽器推播限制：</strong>iPhone 建議 iOS 18.4 以上；iOS 16.4～18.3 可用但不穩定；低於 iOS 16.4 收不到通知。必須在「加入主畫面」模式（PWA）下運作。其他瀏覽器未完整測試，不保證可用。</p>
+
+<p>右上角小圓點只表示推播訂閱狀態：<strong>綠色</strong>＝已訂閱有效；<strong>灰色</strong>＝未訂閱（從未啟用或已手動停用）；<strong>橘色</strong>＝已自動停用（額度用完且 12 小時無互動）；<strong>紅色</strong>＝通知權限被瀏覽器封鎖；<strong>灰色空心</strong>＝主機未連線／狀態未知。收合為細線時圓點會隱藏；不確定狀態不會顯示成已啟用。</p>
+
+<ol>
+  <li><strong>iPhone：先加入主畫面</strong>。用 Safari 開啟公開網址 → 分享 → 「加入主畫面」；之後<strong>從主畫面圖示開啟</strong>（不是 Safari 分頁）。其他裝置（Android／電腦）可直接開啟公開網址試用（預期可用，未完整測試，不保證可用）。</li>
+  <li><strong>原地按住麥克風 0.6 秒</strong>開啟設定面板，往下找到<strong>「完成通知（iPhone／瀏覽器推播）」</strong>。</li>
+  <li>按<strong>「訂閱推播」</strong>，在瀏覽器／iPhone 彈出的視窗按<strong>「允許」</strong>。成功後狀態會變成綠字「已啟用：OpenCode 完成工作、執行失敗或需要你回答問題時，會推播通知到此裝置」。</li>
+  <li>按<strong>「測試通知」</strong>：電腦主機會立刻經推播服務送出一則標題「OpenCode」、內文「測試通知」的通知，確認手機／電腦跳出通知即完成設定。若手機沒顯示，先按<strong>「本機通知測試」</strong>：看得到本機通知代表手機允許顯示，問題在推播送達（看下方「上次手機回報」與電腦 log）；看不到請到「設定 → 通知」找到此 Web App 開啟允許並關閉專注模式／排程摘要。</li>
+  <li>手機收到並顯示通知後，Service Worker 會自動回報主機，面板的完成通知狀態會多一行「上次手機回報：已收到並顯示通知」（或顯示通知失敗與錯誤訊息）。</li>
+  <li>之後在 OpenCode 送出工作（或 OpenCode 桌面版上執行的工作）完成時會收到「OpenCode」／「✅ 任務完成」；執行失敗會收到「OpenCode」／「❌ 執行失敗」；OpenCode 需要你回答問題或允許工具權限時會收到「OpenCode」／「💬 請回答問題」。點通知會開啟或切回 OpenCode。若這台裝置的頁面正開在前景（正在看著 OpenCode），主機不會對它跳通知、也不扣額度；切到背景、鎖屏、關閉或改看其他 App 後恢復通知，其他已訂閱裝置照常收到；「測試通知」與「本機通知測試」不受前景限制。</li>
+  <li>不想再收到時按<strong>「停用」</strong>，會先跳出詢問窗，有三個選項：<strong>停用本裝置訂閱</strong>（只取消這台的訂閱並從主機移除）、<strong>停用所有裝置訂閱</strong>（清空主機上全部訂閱，包含已移除或失效的殭屍訂閱；其他裝置不會收到通知、也不會自動恢復，下次重新整理頁面後會顯示未訂閱並引導按「訂閱推播」重新訂閱）、<strong>返回</strong>（關閉詢問窗，什麼都不做）。面板的「主機訂閱台數」會一直顯示主機目前共有幾台裝置已訂閱（0 台時顯示沒有裝置訂閱），不論這台自己是否已訂閱。即使這台自己沒訂閱，只要主機上還有任何訂閱（含殭屍訂閱），「停用」按鈕就能按。主機同一時間最多保留 20 筆訂閱，多台裝置各自啟用都會收到。</li>
+  <li><strong>推播額度與 12 小時自動退訂</strong>：每台已訂閱裝置有獨自的額度 N 次（由電腦 <code>config\config.json</code> 的 <code>pushQuota</code> 設定，預設 10 次，範圍 1～100；改完要重新啟動通道）。只有 OpenCode 完成工作、執行失敗或需要你回答問題的自動通知成功送出才扣 1 次；「測試通知」與「本機通知測試」不扣也不補。面板的「此裝置推播額度：剩餘 X／N 次」會即時顯示。額度用完後停止再送出自動通知，直到：<strong>開啟此頁面</strong>（頁面載入、切回前景、視窗聚焦、開啟面板、網路恢復時立即回報；前景每 60 秒、背景每 5 分鐘一次在線心跳，只在該瀏覽器已有有效訂閱時執行；每次心跳同時回報頁面是否在前景，切到背景、鎖屏或離開頁面時立即回報不在前景；主機只在最近 90 秒內有前景回報時略過該裝置的自動通知，不送也不扣額度）或<strong>點開任一則推播通知</strong>（Android／電腦 Chrome／Edge／舊版 iOS 由 Service Worker 直接回報；iOS 18.4 以上由開啟的頁面心跳補回），補滿後回復完整 N 次（重複回報不會超過 N）。若額度用完後 <strong>12 小時內完全沒開啟頁面或點開通知</strong>，電腦主機會自動取消此裝置的訂閱（只保留約 30 天的停用紀錄，不含完整訂閱網址）；下次開啟頁面時會顯示「此裝置的推播已因『額度用完後 12 小時內未開啟頁面或點開通知』自動停用。要恢復請按『訂閱推播』。」，並自動取消瀏覽器內的舊訂閱，<strong>不會自動重新訂閱</strong>；要恢復請自己按「訂閱推播」（重新啟用給全新的 N 次）。頁面載入或開啟面板也永遠不會自動訂閱，只有按「訂閱推播」才會。若已停用或主機不認識的訂閱遇到瀏覽器自動輪替，也不會自動恢復；仍有效的訂閱輪替會沿用原本的剩餘額度。</li>
+</ol>
+
+<p>面板最下方的「圖示與顏色」圖例整理了：大圓球＋麥克風（灰球＋深灰藍麥克風＝未下載／檢查中；灰球＋藍麥克風＝下載中；灰球＋綠麥克風＝初始化中；深色球＋白麥克風＝就緒；紅球＋白麥克風＝聆聽中；橘球＋白麥克風＝說話中）、收合細線（灰＝未就緒；深色＝就緒；紅＝聆聽中；橘＝說話中）、右上圓點（綠＝已訂閱；灰＝未訂閱；橘＝已自動停用；紅＝通知權限被封鎖；灰色空心＝狀態無法確認）。圖例只在面板打開時出現，11px 小字，手機上會自動換行、不會橫向捲動。</p>
+
+<p>運作方式：電腦主機的引擎會監聽 OpenCode 完成或失敗的事件，收到後發出推播通知；iPhone 放在口袋或鎖屏時也會顯示，點一下即開啟 OpenCode。通知只包含「完成／失敗」文字與對話標題（最多 60 字），不含提示詞或回覆內容。iPhone 由系統直接顯示通知，因此該情況不會有「手機回報」；其他情況由頁面的 Service Worker 顯示並回報。不需要 Firebase 帳號、不需要登入第三方服務，也不需要開啟 OpenCode 的實驗性推播設定。事件串流斷線時會自動重連；子代理的子對話不另行通知；4 秒內重複事件只通知一次。頁面正在前景顯示的裝置會略過自動通知（不扣額度），切到背景、鎖屏或關閉後恢復；其他裝置照常收到，測試通知不受影響。</p>
+
+<p>推播除錯紀錄：<code>logs\voice.log</code> 只用於除錯，會記下訂閱新增／更新（endpoint 末碼、台數、公開網址與回報金鑰狀態）、取消訂閱（包含主機本來就沒有這筆）、被拒絕的手機回報或通知點擊回報、額度用完／頁面在線或點擊補滿／12 小時自動停用、有效訂閱輪替與已停用訂閱嘗試輪替、測試／完成／失敗／提問通知送出結果與 Apple 回應格式；這些紀錄只在狀態有變或失敗時才寫。不記正常狀態查詢、未補滿的心跳、一般輪詢與完整 endpoint。日誌超過 5 MiB 會輪替為 <code>voice.log.old</code>，最多約 10 MiB，可回溯紀錄有限但平常每次操作只多一行，一般足夠追查。</p>
+
+<p>隱私與安全：推播設定（VAPID 金鑰與訂閱清單）只存在你的電腦 <code>C:\YehOpenCodeVoice\data\push\</code>；只有帶著你 OpenCode 登入 cookie 的已配對瀏覽器才能設定或測試推播，公開網址的陌生訪客不行。通知內容（固定文字＋對話標題，最多 60 字）以裝置公鑰加密後由 Apple／Google 推播服務轉送，<strong>不包含提示詞或回覆內容</strong>；完整內容要點開通知後才由你的電腦載入。</p>
+
+<h3 id="voice-notes">使用限制與提醒</h3>
+
+<ul>
+  <li>語音辨識（SenseVoice int8 + Silero VAD）全部在手機／瀏覽器的 Web Worker 以 WASM 單執行緒執行，<strong>音訊不會傳到電腦、OpenTunnel 或任何伺服器</strong>；第一次下載模型時由你的電腦主機傳模型檔到瀏覽器。簡體轉繁體（OpenCC／opencc-js）同樣在瀏覽器端完成，不經伺服器。</li>
+  <li>模型檔下載、匯入或從快取讀取時都會驗證大小與 SHA-256；不符的檔案不會被使用。匯出的 <code>.zip</code> 只包含這 6 個模型檔，不含任何個資或 OpenCode 內容；匯入只接受單一 <code>.zip</code>，並逐檔驗證，不接受 6 個原始檔。</li>
+  <li>繁體轉換預設為台灣用語（例如「軟體、滑鼠、伺服器、網路」）；同一句話在即時預覽與定稿使用同一套轉換。若選「不轉換」，會保留 SenseVoice 原始的簡體輸出。英文、日文、韓文等非中文內容通常不受影響。</li>
+  <li>模型只存在這台手機／這個瀏覽器的快取裡，不佔用 OpenCode 的資料，也不會寫回電腦；清除該網站的資料或使用無痕視窗時需重新下載、匯入或還原匯出的 <code>.zip</code>。</li>
+  <li>iPhone 需要按一下按鈕才能啟動麥克風（Apple 限制），不能在背景常駐聆聽；切到其他 App 或鎖屏會停止收音。分頁切到背景時也會自動停止，回來再按麥克風即可。</li>
+  <li>辨識速度與準確度依手機效能、麥克風品質與環境噪音而異；安靜環境、靠近麥克風、一次說一句效果最好。語言選「自動」可辨識中／英／日／韓／粵混用，固定語言通常更準。</li>
+  <li>「即時預覽」只控制面板預覽區與字幕膠囊是否顯示辨識中的文字，不會改動提示詞框；定稿文字一律插入提示詞框目前的游標位置（有選取範圍時取代選取範圍）。若你同時手動編輯提示詞框，建議先按「停止聆聽」。</li>
+  <li>聲控編輯指令只在<strong>指令模式</strong>比對，且整句要符合（含允許的別名與口語前後綴）才觸發；近似說法在指令模式顯示「沒有這個指令」，在讀寫模式則照常插入文字（讀寫模式絕不執行指令，手動按浮動按鈕仍可用）。「刪除」只接受「刪除」「刪掉」；「恢復」才可撤銷上一個動作，「取消恢復」才是重做。複製文字若瀏覽器不允許自動寫入剪貼簿，會選取文字並提示手動複製。</li>
+  <li>若瀏覽器不支援麥克風擷取、或權限被拒絕，面板會顯示錯誤訊息；請確認使用 HTTPS 公開網址，並在網址列的網站設定允許麥克風。</li>
+</ul>
+
+<h2 id="find-url">不開控制台查詢公開網址</h2>
+
+<p>通道在執行中時（不論是前景模式或已啟用的 Windows 服務），目前的公開網址會同步寫入 <code>C:\YehOpenCodeVoice\url.txt</code>；控制台上的「公開 URL」欄位就是讀取這個檔案。不開控制台也可以直接查：</p>
+
+<p>PowerShell：</p>
+<pre><code>Get-Content 'C:\YehOpenCodeVoice\url.txt'</code></pre>
+
+<p>命令提示字元：</p>
+<pre><code>type C:\YehOpenCodeVoice\url.txt</code></pre>
+
+<p>直接複製到剪貼簿（PowerShell）：</p>
+<pre><code>Get-Content 'C:\YehOpenCodeVoice\url.txt' | Set-Clipboard</code></pre>
+
+<p>用預設瀏覽器開啟（PowerShell）：</p>
+<pre><code>Start-Process (Get-Content 'C:\YehOpenCodeVoice\url.txt')</code></pre>
+
+<p>檔案只有一行網址，例如 <code>https://yeh-voice.&lt;tunnel-id&gt;.opentunnel.xyz</code>。也可以用記事本開啟 <code>C:\YehOpenCodeVoice\url.txt</code> 查看。</p>
+
+<div class="markdown-alert markdown-alert-warning">
+<p class="markdown-alert-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 5.408v-3.5a.75.75 0 1 0-1.5 0v3.5a.75.75 0 0 0 1.5 0ZM8 12.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>注意</p>
+<p>按「停止」後 <code>url.txt</code> 不會被清空，仍會保留最後一次的網址；要重新啟動通道後該網址才能使用。若通道從未啟動過，就不會有這個檔案。</p>
+</div>
+
+<h2 id="console">控制台按鈕說明</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>按鈕／區域</th><th>作用</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>啟動</strong></td><td>服務已啟用時會啟動 Windows 服務；否則在控制台內啟動前景引擎（先確認 OpenCode 共享服務可連線，再開本機閘道與 OpenTunnel 通道）。</td></tr>
+<tr><td><strong>停止</strong></td><td>停止目前的通道（服務或前景引擎）。</td></tr>
+<tr><td><strong>配對手機</strong></td><td>產生走公開網址的一次性 QR Code／連結，讓手機掃描或點擊後經 OpenCode 的配對流程登入同一個 OpenCode。配對碼限時、只能使用一次，可在對話框按「重新產生」。</td></tr>
+<tr><td><strong>縮到 Tray</strong></td><td>把控制台隱藏到系統匣，通道不中斷。視窗右上角的 <strong>X</strong> 也一樣縮到 Tray；<strong>最小化（－）</strong>則是一般縮到工作列，不會隱藏到 Tray。只有系統匣右鍵選單的「結束」才會真正結束前景程式。</td></tr>
+<tr><td><strong>啟用服務</strong></td><td>把通道註冊成 Windows 服務（開機自動啟動、背景常駐），並立刻啟動；同時設定下次登入 Windows 時自動在系統匣顯示 Tray 圖示。之後可以關閉控制台，通道仍會繼續運作。</td></tr>
+<tr><td><strong>停用服務</strong></td><td>停止並移除 Windows 服務，同時移除登入自動顯示 Tray 的設定；下次登入不會再看到 Tray。tunnel 身分、設定與日誌都會保留。</td></tr>
+<tr><td><strong>複製</strong></td><td>把公開 URL 複製到剪貼簿。</td></tr>
+<tr><td><strong>開啟</strong></td><td>用系統預設瀏覽器開啟公開 URL（不含配對；需要配對請按「配對手機」或先完成配對）。</td></tr>
+<tr><td><strong>語音模型</strong></td><td>顯示 <code>models\sherpa</code> 是否就緒，或缺少哪些檔案；缺少時請重新安裝本程式（安裝包已內含完整模型）。</td></tr>
+<tr><td><strong>日誌</strong></td><td>即時顯示 <code>logs\voice.log</code> 的內容（畫面保留最近 2,000 行並自動捲到底；檔案日誌仍為 5 MiB 輪替），遇到問題時可先看這裡。</td></tr>
+<tr><td><strong>公開 URL</strong></td><td>顯示目前的對外網址（內容與 <code>url.txt</code> 相同）。下方 Route 行會動態顯示目前 route、閘道與 OpenCode 位址，例如 <code>Route：yeh-voice（公開URL如上方）→ 本機閘道 127.0.0.1:8099 → OpenCode 127.0.0.1:28894</code>；OpenCode 未連線時為 <code>OpenCode（未連線）</code>。</td></tr>
+<tr><td><strong>說明 → 關於我</strong></td><td>只顯示 <code>YehOpenCodeVoice</code>、版本與作者 <code>HsiupoYeh</code> 三行（不顯示 Route 鏈或安裝路徑）。</td></tr>
+<tr><td><strong>重新啟動通道</strong></td><td>改了 <code>config\config.json</code>、或 OpenCode 重新開啟／更新後：前景模式按「停止」再按「啟動」；服務模式按「停用服務」再按「啟用服務」。</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="foreground-vs-service">前景模式與服務模式的差別</h3>
+
+<ul>
+  <li><strong>前景模式</strong>：按「啟動」即可使用，適合臨時展示。關閉程式、登出或關機後通道就停止。</li>
+  <li><strong>服務模式</strong>：按「啟用服務」後由 Windows 服務（LocalSystem）在背景執行，開機自動啟動，不需要一直開著控制台。</li>
+  <li><strong>登入後的 Tray 圖示</strong>：服務啟用時，下次登入 Windows 會在系統匣自動出現程式圖示（不會跳出控制台視窗）。看到 Tray 圖示就代表服務已啟用；右鍵或左鍵可開啟控制台查看狀態、複製網址或停止服務。若已按「停用服務」或解除安裝，登入後不會出現 Tray；即使系統中殘留舊的登入設定，程式也會先確認服務已停用就直接結束、不顯示圖示。</li>
+  <li>同一時間只會有一個通道在執行：啟用服務前會先停掉前景引擎，服務與前景引擎不會同時連線。</li>
+  <li>按「停用服務」只移除服務與登入 Tray 設定，<strong>不會刪除</strong> tunnel 身分、設定、模型或日誌；之後再按「啟用服務」會沿用同一個 tunnel 與同一個公開網址。</li>
+  <li>OpenCode 每次重新開啟或更新後，若控制台顯示通道仍在執行但網頁連不上，請重新啟動通道（停止→啟動，或停用服務→啟用服務）。</li>
+</ul>
+
+<h2 id="single-instance">不小心開了兩次會怎樣？</h2>
+
+<p>同一套安裝一次只會綁定一個 tunnel；正常使用下，同一時間只會有一個通道在運作。程式有以下防護：</p>
+
+<ul>
+  <li><strong>控制台只會有一個</strong>：在同一個 Windows 登入工作階段再次開啟程式，不會出現第二個控制台。第一個控制台以 Windows 具名管道作為鎖與通知通道，後來的程式會通知既有控制台，把它叫回前景——即使它藏在系統匣、已最小化、正在開配對視窗、剛啟動尚未顯示視窗，或系統上另有同名檔案總管視窗，都能正確叫回。程式不使用標題或視窗類別尋找視窗，也不輪詢。</li>
+  <li><strong>視窗按鈕行為</strong>：按視窗右上角 <strong>X</strong> 或「縮到 Tray」都會縮到系統匣（通道不中斷）；按<strong>最小化</strong>（－）則是一般縮到工作列，不會隱藏到 Tray。只有系統匣右鍵選單的「結束」才會真正結束前景程式；以 <code>--tray</code> 重複啟動時不會搶前景。</li>
+  <li><strong>Windows 服務只會有一個</strong>：服務名稱固定為 <code>YehOpenCodeVoice</code>，由 Windows 服務管理員管理，無法同時啟動第二個，開機時也只會啟動這一個。</li>
+  <li><strong>前景模式與服務模式不會同時跑</strong>：按「啟用服務」時，程式會先停止控制台的前景通道，再交給 Windows 服務啟動；服務啟用後，控制台的「啟動」只會啟動服務，不會另外開啟前景通道。</li>
+  <li><strong>按鈕一次只處理一個操作</strong>：操作進行中其他按鈕會暫時停用，避免連按造成重複啟動；重新啟動時也是先停止目前的通道再啟動。</li>
+</ul>
+
+<div class="markdown-alert markdown-alert-warning">
+<p class="markdown-alert-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 5.408v-3.5a.75.75 0 1 0-1.5 0v3.5a.75.75 0 0 0 1.5 0ZM8 12.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>注意</p>
+<p>上述防護以同一個 Windows 登入工作階段為準。請不要用另一個 Windows 帳號同時登入並各自啟動控制台，或在控制台前景模式執行中從命令提示字元手動執行 <code>--install-service</code>；正常從桌面或開始選單開啟、並使用控制台上的按鈕操作，就不會重複執行。</p>
+</div>
+
+<h2 id="dpi">視窗尺寸與高 DPI 縮放</h2>
+
+<p>控制台與配對視窗的版面以 96 DPI 邏輯單位設計，Windows 縮放時由系統依比例放大：</p>
+
+<ul>
+  <li><strong>建議環境：解析度 1920×1080（含）以上，Windows 縮放 100%～150%</strong>（150% 已實機驗證）。</li>
+  <li>主視窗為 880×600 邏輯像素；配對視窗依內容自動決定大小，QR Code 固定 320×320 邏輯像素，所有欄位與按鈕完整顯示。</li>
+  <li>主視窗開啟時在目前螢幕置中；日誌框隨視窗高度伸縮並保留垂直捲軸，畫面只保留最近 2,000 行並自動捲到最新一筆。</li>
+  <li>已在 1920×1080、150% 縮放（工作區 1920×1020 實體像素）實測：主視窗 1320×900、配對視窗 589×751 實體像素，皆完整落在工作區內。</li>
+  <li><strong>其他解析度或縮放可能影響使用體驗</strong>：例如 1366×768、1920×1080 @175%／200% 或較小的工作區，視窗可能超出工作區，部分按鈕或內容被螢幕邊緣裁切。本版不實作自動夾住工作區、外層捲軸或 QR Code 縮小，也不會在控制台顯示提醒。</li>
+</ul>
+
+<h2 id="config">設定（config.json）</h2>
+
+<p>第一次啟動過控制台或服務後，用記事本開啟 <code>C:\YehOpenCodeVoice\config\config.json</code>，預設內容如下：</p>
+<pre><code>{
+  "profile": "default",
+  "route": "yeh-voice",
+  "target": "127.0.0.1:8099",
+  "apiBase": "https://opentunnel.xyz",
+  "gateway": "127.0.0.1:8099",
+  "pushQuota": 10
+}</code></pre>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>欄位</th><th>說明</th></tr>
+</thead>
+<tbody>
+<tr><td><code>gateway</code></td><td>本機閘道監聽位址，預設 <code>127.0.0.1:8099</code>（與 <strong>YehOpenTunnelClient</strong> 的預設 target <code>127.0.0.1:80</code> 不同）。若這個埠已被其他程式占用，啟動時會顯示「無法監聽本機閘道」，請改成其他位址，例如 <code>127.0.0.1:8100</code>。</td></tr>
+<tr><td><code>profile</code>／<code>route</code></td><td>OpenTunnel 的設定檔與 route 名稱（小寫英數與內部連字號，最長 63 字元）；一般保持預設 <code>default</code>／<code>yeh-voice</code>。公開 route 固定使用 <code>yeh-voice</code>（不再使用 <code>opencode-*</code> 或 <code>site</code>）；若舊版留下 <code>site</code>，請手動改為 <code>yeh-voice</code>。</td></tr>
+<tr><td><code>apiBase</code></td><td>OpenTunnel API 來源，預設 <code>https://opentunnel.xyz</code>。</td></tr>
+<tr><td><code>target</code></td><td>保留欄位；引擎啟動時會自動以 <code>gateway</code> 與實際監聽位址為準。</td></tr>
+<tr><td><code>pushQuota</code></td><td>每台已訂閱裝置的自動推播額度 N 次，範圍 <code>1</code>～<code>100</code> 的整數；省略時預設 <code>10</code>。引擎啟動時只讀取一次，改完要重新啟動通道才生效。若填入 <code>0</code>、負數、非整數、大於 <code>100</code>、字串或 <code>null</code> 等不合法值，啟動不會失敗，而是改用預設值 <code>10</code> 並在 <code>logs\voice.log</code> 記一次提醒。額度用完後 12 小時內未開啟頁面或點開通知就自動退訂的期限是固定的，沒有設定欄位。</td></tr>
+<tr><td><code>opencodeUrl</code></td><td>選填；通常不需要。若 OpenCode 共享服務不在預設位置時才使用。</td></tr>
+<tr><td><code>opencodeServiceFile</code></td><td>選填；OpenCode <code>service.json</code> 路徑，預設 <code>%USERPROFILE%\.local\state\opencode\service.json</code>。</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>改完設定後請重新啟動通道（前景模式：停止→啟動；服務模式：停用服務→啟用服務），並回到控制台確認「公開 URL」欄位與日誌沒有錯誤。</p>
+
+<div class="markdown-alert markdown-alert-note">
+<p class="markdown-alert-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>注意</p>
+<p>本程式不會修改 OpenCode 的設定、網頁程式或資料庫，也不會修改 XAMPP／其他網站。對外的 HTTPS 加密是由 OpenTunnel 與本程式處理；本機閘道只監聽 <code>127.0.0.1</code>，不直接對外，<strong>不需要開放 Windows 防火牆</strong>，程式也不會新增防火牆規則。若出現要求允許防火牆的提示，屬於不正常的警告，請勿開放。</p>
+</div>
+
+<h2 id="recovery">驗證碼配對（遺失配對時自行取得配對連結）</h2>
+
+<p>當手機或電腦的 OpenCode 登入遺失（例如換裝置、清除網站資料或登出）時，不用回到電腦操作控制台：只要主機已啟用「驗證碼配對」，就能在公開網頁上透過自己的私人 Discord 頻道收取一次性 6 位數驗證碼，再換取一條新的配對連結。此功能以 OpenCode 本身的配對 API 與 Discord 私人頻道的 6 位數驗證碼作為真正安全防線；廣告圖與滑桿只防誤觸，不當成防 AI／機器人的安全機制，也不使用外部真人驗證服務。</p>
+
+<p><strong>功能預設未啟用，全新安裝時欄位空白、總開關不勾。</strong>請使用自己的私人 Discord 頻道，切勿使用公開頻道或把 Webhook 分享給他人。</p>
+
+<h3 id="recovery-setup">在控制台啟用與設定</h3>
+
+<ol>
+  <li>控制台分頁順序為<strong>「主程式 → 驗證碼配對 → 更新紀錄」</strong>；切到「驗證碼配對」分頁。</li>
+  <li><strong>建立私人 Discord 頻道並取得 Webhook</strong>（分頁內也有相同三步說明）：
+    <ol>
+      <li>在 Discord 建立只有自己看得到的私人伺服器（命名「YehVoice驗證碼」或其他個人喜好名稱），並建立一個專門接收驗證碼的文字頻道（不要邀請其他人）。</li>
+      <li>點該頻道的<strong>「編輯頻道 → 整合 → Webhook → 新增 Webhook」</strong>。</li>
+      <li>在 Webhook 的<strong>「名稱」欄設定名稱</strong>（例如「YehVoice」）後，按<strong>「複製 Webhook URL」</strong>，貼到分頁的「Discord Webhook URL」欄位。格式為 <code>https://discord.com/api/webhooks/&lt;id&gt;/&lt;token&gt;</code>（亦接受 Discord 等價主機 <code>discordapp.com</code>、<code>ptb.discord.com</code>、<code>canary.discord.com</code>；不含查詢字串、片段或登入資訊）。</li>
+    </ol>
+  </li>
+  <li><strong>Discord Webhook URL</strong> 欄位預設以遮罩顯示；勾選<strong>「顯示 Webhook URL」</strong>可暫時顯示內容，切換分頁或儲存後會恢復遮罩。重開分頁時以遮罩顯示已存值；本版已沒有其他輸入欄位。</li>
+  <li>勾選<strong>允許「驗證碼配對」功能</strong>，按<strong>「儲存」</strong>。總開關與 Webhook 會一起生效，不需重啟通道；儲存後請確認上方狀態列顯示<strong>「已啟用」</strong>。</li>
+</ol>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>狀態列文字</th><th>代表意義</th></tr>
+</thead>
+<tbody>
+<tr><td>未啟用（尚未設定）</td><td>從未儲存設定，或已清除設定；網頁端不顯示任何提示。</td></tr>
+<tr><td>未啟用（已停用）</td><td>已有設定但總開關未勾選；保留設定、暫停功能，網頁端不顯示提示。</td></tr>
+<tr><td>未啟用（尚未設定完成：缺 Webhook）</td><td>已勾選總開關，但 Webhook 欄位空白；請貼上 Webhook 後儲存。</td></tr>
+<tr><td>未啟用（Webhook URL 格式不符）</td><td>Webhook 不是上述允許的 Discord Webhook URL 格式；請重新複製貼上。</td></tr>
+<tr><td>已啟用</td><td>總開關已勾選且 Webhook 格式正確，功能生效。</td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+  <li><strong>停用但保留設定</strong>：取消勾選 <strong>允許「驗證碼配對」功能</strong> 並按「儲存」即可停用；設定仍保留，之後再勾選並儲存就會恢復。</li>
+  <li><strong>清除設定</strong>：按「清除設定」會先跳出確認視窗（預設為「否」）；確認後會刪除 <code>C:\YehOpenCodeVoice\config\recovery.json</code>、清空欄位並立即停用，確認訊息只提 Webhook。Discord 端的 Webhook 需您自行到 Discord 刪除。</li>
+  <li>若有未儲存的變更，按鈕旁會顯示提示；切換分頁時若尚未儲存會提醒，沒有變更則重新讀取設定檔最新狀態並重新整理廣告圖區。</li>
+  <li>設定保存在獨立的 <code>config\recovery.json</code>（與 <code>config.json</code> 分開），由控制台以原子寫入方式儲存；檔案只保留 <code>enabled</code> 與 <code>webhookUrl</code> 兩個欄位。舊版留下的其他欄位讀取時會直接忽略，不影響原有 <code>enabled</code> 與 Webhook，重新儲存後會自動消失，不需重填。日誌不會記錄驗證碼、Webhook URL 或配對連結。</li>
+</ul>
+
+<h3 id="recovery-ads">驗證頁廣告圖（<code>ads\</code>）</h3>
+
+<p>安裝程式會把四張 16:9 預設廣告圖放進 <code>C:\YehOpenCodeVoice\ads\</code>；可用同名 PNG 覆蓋替換，不提供其他格式或檔名：</p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>檔名</th><th>預設尺寸</th><th>對應密度</th></tr>
+</thead>
+<tbody>
+<tr><td><code>ad-320x180.png</code></td><td>320×180</td><td>1x</td></tr>
+<tr><td><code>ad-480x270.png</code></td><td>480×270</td><td>1.5x</td></tr>
+<tr><td><code>ad-640x360.png</code></td><td>640×360</td><td>2x</td></tr>
+<tr><td><code>ad-960x540.png</code></td><td>960×540</td><td>3x</td></tr>
+</tbody>
+</table>
+</div>
+
+<ul>
+  <li><strong>廣告主視覺設計原則：有圖則無文；無圖則顯示品牌與作者。</strong>只要尚有一張可載入的 PNG，網頁端上方只<strong>靜態完整顯示廣告圖</strong>（不旋轉、不裁切、不遮擋、不加干擾線、疊字或任何文案，也不參與驗證）；缺少某倍率時以其他存在的倍率替代。網頁以 <code>srcset</code>＋<code>sizes="288px"</code> 自動選最合適且實際存在的檔案，固定顯示 288×162 CSS px、完整不裁切。四張全缺或全部載入失敗時，不顯示圖片、inline SVG、破圖或佔位框，改顯示純文字（txt）主視覺：系統等寬字、終端機提示風格，固定兩行「<code>&gt; YehOpenCodeVoice</code>」「<code>&gt; 作者：HsiupoYeh</code>」，不顯示版本。卡片標題、操作說明、滑桿提示與狀態、按鈕等功能文字不屬於廣告文案，兩種模式都保留原內容。不使用任何外部圖片、字型、腳本或 API。</li>
+  <li>開啟對話框時先不顯示主視覺，待 challenge 回傳後才決定圖片或文字模式；部分圖片載入失敗仍使用其他可用倍率，全部失敗才切換文字模式，重新取得 challenge 或重開對話框時依現況重新判斷。卡片最大外寬 334px（左右內距 12px）；廣告圖位於卡片內的「驗證內框」（左右各 1px 邊框＋10px 內距），可用寬度 288px。圖片模式整張卡片高度約 410～440px，文字模式不預留 16:9 圖框而較精簡；兩者都不占滿螢幕。只有視窗窄於 366px 才等比縮小（驗證內框寬＝視窗寬 − 78px），極矮視窗才以 <code>max-height: calc(100dvh - 32px)</code> 內部捲動。</li>
+  <li>廣告端點只接受四個固定檔名，回傳 PNG（<code>Cache-Control: no-store</code>、<code>X-Content-Type-Options: nosniff</code>）；檔案需為完整可解碼 PNG 且不超過 8 MiB，其他名稱、缺檔或壞檔一律 404。</li>
+  <li>控制台「驗證碼配對」分頁的<strong>廣告圖區</strong>只顯示四張縮圖（160×90）、檔名、實際尺寸與狀態（未放置／已放置／已放置（建議 W×H）／無法解碼 PNG／無法載入圖片）；不提供匯入、編輯、刪除或任何圖片操作按鈕，切到分頁時重新讀取。</li>
+  <li>解除安裝時整個 <code>ads\</code> 一併刪除，包括使用者替換過的圖片。</li>
+</ul>
+
+<h3 id="recovery-web">在手機／電腦網頁上取得新配對連結</h3>
+
+<ol>
+  <li>開啟公開網址進入 OpenCode 頁面。若此裝置尚未登入 OpenCode（沒有有效 session）且主機已啟用「驗證碼配對」，語音面板下方（完成通知區塊上方）會顯示<strong>「尚未配對」</strong>提示框與<strong>圓圈驚嘆號按鈕</strong>；功能未啟用或已配對時完全不顯示。</li>
+  <li>按一下圓圈驚嘆號，開啟<strong>「驗證碼配對」</strong>小對話框：上方靜態完整顯示廣告圖（四張廣告圖皆缺少或全部載入失敗時，改顯示兩行純文字主視覺「<code>&gt; YehOpenCodeVoice</code>」「<code>&gt; 作者：HsiupoYeh</code>」，不顯示圖片或替代圖示），下方只有一條滑桿。拖曳滑塊對到主機隨機顯示的目標點並放開：成功時顯示綠色勾勾與<strong>「驗證成功」</strong>，並啟用<strong>「發送驗證碼」</strong>；未通過時顯示<strong>「驗證未通過，請再試一次」</strong>，目標點會重新隨機，可再拖曳。滑桿提示固定為<strong>「拖曳滑桿完成驗證」</strong>，軌道有細線標記；不顯示「換一張」按鈕，只在成功後、未通過、重新開啟或逾時時重新隨機目標點。電腦上也可用方向鍵移動滑塊、按 Enter 或空白鍵送出。</li>
+  <li>按<strong>「發送驗證碼」</strong>。主機會透過 Webhook 把一則固定格式的訊息送到您的私人 Discord 頻道：<code>YehOpenCodeVoice 配對驗證碼：123456（5 分鐘內有效，請勿提供他人）</code>。到 Discord 查看您的私人頻道，記下 6 位數驗證碼。</li>
+  <li>回到網頁對話框輸入<strong>6 位數驗證碼</strong>，按<strong>「驗證並取得配對連結」</strong>。</li>
+  <li>驗證成功後會顯示一條<strong>一次性配對連結</strong>（約 5 分鐘內有效、限用一次）與<strong>QR Code</strong>（由主機內嵌產生 1024×1024 PNG，不呼叫外部服務）。對話框提供<strong>「複製連結」</strong>、<strong>「開啟連結」</strong>與<strong>「下載 QR Code 原圖（PNG）」</strong>；<strong>不會自動跳轉</strong>，可用手機掃描 QR Code、按「開啟連結」或貼到要配對的裝置開啟，完成 OpenCode 登入。若 QR Code 顯示較小而不好掃描，可下載原圖放大使用。</li>
+  <li>按「關閉」、鍵盤 Escape 或點對話框外的背景可關閉，並會清空驗證碼、QR Code 與連結顯示；重新開啟或逾時會重新取得滑桿題目。</li>
+</ol>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>規則</th><th>內容</th></tr>
+</thead>
+<tbody>
+<tr><td>滑桿驗證</td><td>每次由主機隨機顯示一個目標點；拖曳滑塊對到目標點並放開（容差 ±30／1000）才算通過。未通過時目標點重新隨機；只防誤觸，不當成防 AI／機器人的安全機制。</td></tr>
+<tr><td>寄碼權杖</td><td>滑桿通過後，主機發出限時 2 分鐘、限用一次的寄碼權杖；逾時或寄送失敗（非冷卻中）需重新完成滑桿驗證。</td></tr>
+<tr><td>驗證碼格式</td><td>6 位數字，5 分鐘內有效。</td></tr>
+<tr><td>使用次數</td><td>一次性；驗證成功後即失效。重新發送新驗證碼會使前一個驗證碼失效。</td></tr>
+<tr><td>嘗試次數</td><td>同一驗證碼最多驗證 5 次；第 5 次錯誤後該驗證碼立即失效，需重新發送。</td></tr>
+<tr><td>寄碼冷卻</td><td>只保留主機端全域冷卻：不分來源 IP，每 60 秒最多寄出一次；由寄送當下開始計算，成功或失敗都計入。冷卻中會顯示「請等待 N 秒後再重新發送驗證碼」，且不消耗寄碼權杖。冷卻只存記憶體，主機重啟後歸零；舊版每 IP 或每小時的寄送上限與其他鎖定已移除。</td></tr>
+<tr><td>配對連結與 QR Code</td><td>驗證碼成功後才由主機向 OpenCode 申請，以公開網址組成 <code>/auth/connect/&lt;code&gt;</code>，限時且限用一次；QR Code 圖檔與連結相同，下載後請勿提供他人。</td></tr>
+</tbody>
+</table>
+</div>
+
+<div class="markdown-alert markdown-alert-warning">
+<p class="markdown-alert-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 5.408v-3.5a.75.75 0 1 0-1.5 0v3.5a.75.75 0 0 0 1.5 0ZM8 12.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2Z"/></svg>注意</p>
+<p>Webhook URL 只應存在您自己的電腦設定檔與私人 Discord 頻道，請勿寫進公開文件、程式碼或分享給他人。若懷疑外洩，請到控制台按「清除設定」，並到 Discord 刪除該 Webhook 後重新建立。開啟功能後，任何能連到公開網址的人都能看到「尚未配對」提示並嘗試滑桿與發送驗證碼，但必須通過滑桿、受主機全體 60 秒冷卻限制，且驗證碼只會送到您的私人 Discord 頻道；儘管如此，仍請使用私人頻道並避免把 Webhook 或配對 QR Code 給他人。</p>
+</div>
+
+<h2 id="upgrade">重新安裝與升級</h2>
+
+<p>此程式<strong>不提供直接覆蓋安裝或升級</strong>。安裝前 <code>C:\YehOpenCodeVoice</code> 必須完全沒有任何東西，所以更新版本時請先移除舊版：</p>
+
+<ol>
+  <li>若想保留 tunnel 身分、設定或替換過的廣告圖，請先把 <code>C:\YehOpenCodeVoice\data\</code>、<code>config\</code>（若已啟用「驗證碼配對」，內含 <code>recovery.json</code> 與您的私人 Webhook，請妥善保管、勿分享或上傳）與 <code>ads\</code>（若有替換過圖片）備份到這個資料夾<strong>以外</strong>的位置。</li>
+  <li>關閉控制台，執行舊版的解除安裝程式（從「設定 → 應用程式」或 <code>C:\YehOpenCodeVoice\Uninstall.exe</code>）。解除安裝會刪除整個資料夾（包含 <code>ads\</code>）；若服務已啟用也會一併停止並移除。</li>
+  <li>確認 <code>C:\YehOpenCodeVoice</code> 已不存在，或已經是完全是空的資料夾。</li>
+  <li>執行新版安裝程式。</li>
+  <li>若步驟 1 有備份且想沿用，請在安裝完成後、第一次啟動前，把備份的 <code>data\</code>、<code>config\</code> 與替換過的 <code>ads\</code> 內容放回 <code>C:\YehOpenCodeVoice\</code>；預設廣告圖與模型已內含在新版安裝包，不需手動放回。若舊版 <code>config\recovery.json</code> 有其他欄位，新版讀取時會直接忽略，保留原有 <code>enabled</code> 與 Webhook，重新儲存後自動只剩兩個欄位，不需重填。否則第一次啟動會建立新的 tunnel 與新的公開網址。</li>
+  <li>需要服務模式時，請開啟控制台再按一次「啟用服務」。</li>
+</ol>
+
+<div class="markdown-alert markdown-alert-important">
+<p class="markdown-alert-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v12.5A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h12.5a.25.25 0 0 0 .25-.25V1.75a.25.25 0 0 0-.25-.25Zm7.25 3.5v4.5a.75.75 0 0 1-1.5 0v-4.5a.75.75 0 0 1 1.5 0ZM8 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2Z"/></svg>重要</p>
+<p><strong>公開網址與 route：</strong>本版本固定使用 <code>route</code> <code>yeh-voice</code>，公開網址為 <code>https://yeh-voice.&lt;tunnel-id&gt;.opentunnel.xyz</code>。備份的 <code>data\</code>（tunnel 身分、憑證與推播設定）與 <code>config\</code> 要保留；<code>config.json</code> 的 <code>route</code> 必須是 <code>yeh-voice</code>，其他欄位不要更動。若改用新的 tunnel 或不同 route，對瀏覽器而言是新網址（不同 origin）：登入 cookie、PWA 主畫面圖示、Service Worker 與推播訂閱都會失效，請改用新網址重新配對手機、重新加入主畫面，並重新按「訂閱推播」。若想沿用模型、免重新下載，先在原網址按「匯出模型（.zip）」保存 <code>YehOpenCodeVoice-sherpa-v2.0.4.zip</code>，到新網址按「匯入模型檔」選這一個 <code>.zip</code> 即可；否則從新網址重新下載一次。</p>
+</div>
+
+<h2 id="uninstall">解除安裝</h2>
+
+<p>從「設定 → 應用程式 → 已安裝的應用程式」找到 <strong>YehOpenCodeVoice</strong> 按解除安裝，或直接執行安裝資料夾裡的 <code>Uninstall.exe</code>。確認後按「解除安裝」，完成頁出現後按「完成」。</p>
+
+<p>解除安裝時會自動：</p>
+
+<ul>
+  <li>停止並移除 <code>YehOpenCodeVoice</code> Windows 服務（如果有）。</li>
+  <li>刪除登入 Tray 排程 <code>YehOpenCodeVoice-Tray</code>。</li>
+  <li>關閉執行中的主程式與安裝程式圖示。</li>
+  <li>刪除桌面捷徑、開始選單捷徑與「新增／移除程式」的登錄項目。</li>
+  <li><strong>永久刪除整個安裝資料夾</strong>，包含 <code>YehOpenCodeVoice.exe</code>、<code>Uninstall.exe</code>、<code>HOWTO.html</code>、<code>licenses\THIRD-PARTY-NOTICES.txt</code>、<code>models\</code>、<code>data\</code>、<code>config\</code>、<code>logs\</code>、<code>ads\</code>（整個資料夾，包括使用者替換過的廣告圖）、<code>url.txt</code> 以及資料夾內其他所有檔案。</li>
+</ul>
+
+<div class="markdown-alert markdown-alert-caution">
+<p class="markdown-alert-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4.47.22A.749.749 0 0 1 5 0h6c.199 0 .389.079.53.22l4.25 4.25c.141.14.22.331.22.53v6a.749.749 0 0 1-.22.53l-4.25 4.25A.749.749 0 0 1 11 16H5a.749.749 0 0 1-.53-.22L.22 11.53A.749.749 0 0 1 0 11V5c0-.199.079-.389.22-.53Zm.84 1.28L1.5 5.31v5.38l3.81 3.81h5.38l3.81-3.81V5.31L10.69 1.5ZM8 4a.75.75 0 0 1 .75.75v3.5a.75.75 0 0 1-1.5 0v-3.5A.75.75 0 0 1 8 4Zm0 8a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>警告：解除安裝後無法復原</p>
+<p>解除安裝<strong>不提供</strong>保留資料的選項，也不會建立任何備份。tunnel 的身分與私鑰一旦刪除，無法從 OpenTunnel 網站或帳號復原；重新安裝會建立一個新的 tunnel 與新的公開網址。若想保留原本的設定、tunnel 身分或模型，請在解除安裝前自行備份 <code>data\</code>、<code>config\</code> 等資料夾。</p>
+<p>手機或瀏覽器裡已快取的語音模型不隨電腦解除安裝而移除；要清除請在該瀏覽器的網站設定中清除這個公開網址的資料。</p>
+</div>
+
+<h2 id="troubleshooting">常見問題</h2>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>情況</th><th>處理方式</th></tr>
+</thead>
+<tbody>
+<tr><td>Windows 顯示「已保護您的電腦」或 SmartScreen 警告</td><td>程式尚未購買 Authenticode 程式碼簽章，屬正常現象。確認安裝檔來源正確後，點「更多資訊」→「仍要執行」。</td></tr>
+<tr><td>每次開啟控制台都跳出使用者帳戶控制（UAC）</td><td>控制台需要系統管理員權限才能管理 Windows 服務、排程與本機閘道，請按「是」。若只是日常使用服務模式，可啟用服務後關閉控制台。</td></tr>
+<tr><td>控制台顯示「OpenCode：尚未連線」或「找不到 OpenCode 背景服務」</td><td>先開啟 OpenCode 桌面版（讓共享背景服務啟動），確認 <code>%USERPROFILE%\.local\state\opencode\service.json</code> 存在後，按「停止」→「啟動」。</td></tr>
+<tr><td>啟動失敗，日誌顯示「無法監聽本機閘道 127.0.0.1:8099」</td><td>8099 埠被占用。把 <code>config\config.json</code> 的 <code>gateway</code> 改成其他位址（例如 <code>127.0.0.1:8100</code>），再重新啟動通道。</td></tr>
+<tr><td>公開網址打開出現 502，或 OpenCode 頁面沒反應</td><td>OpenCode 桌面版可能已關閉或重開。保持 OpenCode 執行中，然後在控制台按「停止」→「啟動」（服務模式：停用服務→啟用服務）。</td></tr>
+<tr><td>公開網址一直沒有出現，或顯示連線失敗</td><td>確認電腦可連上 <code>https://opentunnel.xyz</code> 與 <code>wss://opentunnel.xyz</code>（HTTPS／443），並查看控制台的「日誌」或 <code>logs\voice.log</code> 最後幾行。若在公司或學校網路，可能需要透過 <code>HTTPS_PROXY</code> 環境變數設定代理伺服器。</td></tr>
+<tr><td>手機掃描 QR Code 後顯示配對碼無效或過期</td><td>配對碼限時且只能使用一次。請在電腦控制台重新按「配對手機」→「重新產生」，再用手機掃描新的 QR Code。</td></tr>
+<tr><td>已配對過，之後手機要怎麼再開？</td><td>直接開啟公開網址（<code>url.txt</code> 的內容）或主畫面圖示即可，不需要重新配對。只有在換了手機／瀏覽器、或登出 OpenCode 時才需要重新配對。</td></tr>
+<tr><td>右下角沒有麥克風按鈕</td><td>請確認是透過本程式的公開網址開啟 OpenCode（不是直接開 OpenCode 桌面版或本機 28894 埠）；重新整理頁面一次；或查看 <code>logs\voice.log</code> 是否有閘道錯誤。</td></tr>
+<tr><td>下載很慢</td><td>先看進度列顯示的<strong>速度</strong>與<strong>預估剩餘</strong>。模型由電腦主機上傳，速度受電腦上傳頻寬限制（實測約 0.4 MB/s 時 256 MB 約 10 分鐘）；若更新後或換手機已有先前匯出的 <code>.zip</code>，用「匯入模型檔」選這一個 <code>.zip</code> 最快。</td></tr>
+<tr><td>下載到一半想取消</td><td>按面板「取消下載」。已下載完成並通過驗證的檔案會留在快取，下次按「下載語音模型」會接續。</td></tr>
+<tr><td>清除快取／換手機後不想重新下載</td><td>在模型就緒時按面板「匯出模型（.zip）」保存 <code>YehOpenCodeVoice-sherpa-v2.0.4.zip</code>；日後用「匯入模型檔」選這份 <code>.zip</code> 即可還原。</td></tr>
+<tr><td>匯入模型失敗或顯示驗證不符</td><td>匯入只接受單一 <code>.zip</code>；選 6 個原始檔、多個檔案或非 <code>.zip</code> 一律拒絕。面板會列出哪個檔驗證失敗（大小或 SHA-256 不符）；請重新選擇正確的單一 <code>.zip</code>，損毀檔不會寫入快取。</td></tr>
+<tr><td>按麥克風後面板顯示無法下載模型／下載失敗</td><td>先看控制台「語音模型」是否顯示缺少檔案；若缺少，請<strong>重新安裝本程式</strong>（安裝包已內含 6 個模型檔，不提供手動補檔工具）。若手機已有先前匯出的 <code>.zip</code>，可按「匯入模型檔」選取。下載期間請保持手機連線與分頁開啟。</td></tr>
+<tr><td>按麥克風或「開始聆聽」後沒有文字</td><td>確認面板狀態是「模型就緒」且已按「開始聆聽」；確認瀏覽器已允許麥克風（網址列網站設定）；靠近麥克風、一次說一句，停頓約 1 秒後才會定稿插入。桌機請確認系統麥克風沒有靜音。若目前是收合細線，先點一下細線展開回麥克風；要開啟設定面板請原地按住麥克風 0.6 秒。</td></tr>
+<tr><td>重開網頁後又要重新下載模型</td><td>模型存在該瀏覽器的 Cache Storage。若使用無痕模式、清除網站資料、換瀏覽器或換網址（換了 tunnel）就會當成新的網站；請保持同一個公開網址並使用一般視窗。</td></tr>
+<tr><td>文字插入到錯誤的位置</td><td>插入位置是 OpenCode 提示詞框目前的游標位置；先點一下提示詞框內想要的位置再說話。</td></tr>
+<tr><td>按了「停止聆聽」後辨識中的文字還在</td><td>辨識中的片段會保留在面板預覽；已定稿的文字已在提示詞框內。重新開始聆聽會清空預覽。</td></tr>
+<tr><td>辨識出來是簡體字</td><td>先看面板「繁體轉換」是否為「繁體中文（台灣用語）」（預設）；若之前選過「不轉換」，改回台灣用語即可。若主畫面 App 仍載入舊版頁面，重開主畫面圖示或重新整理一次，讓 Service Worker 更新到新版快取。</td></tr>
+<tr><td>iPhone 多按麥克風後開不了也關不掉</td><td>開始／停止麥克風需要一點時間，期間再按麥克風一律以<strong>最後一次按鍵為準</strong>：啟動中再按一次會取消並停止（畫面顯示「已停止聆聽。」），停止後再按一次會重新開始；慢速完成的舊啟動會自動作廢並釋放麥克風，不會互相打架或卡住。</td></tr>
+<tr><td>重新整理後變成細線看不到麥克風</td><td>已調整：重新整理頁面或重開 PWA 圖示後一律回到右下角圓形麥克風（面板收起、不聆聽），收合只在目前頁面有效。</td></tr>
+<tr><td>按灰色麥克風沒有開啟設定面板</td><td>已調整：開啟或關閉設定面板一律<strong>長按麥克風 0.6 秒</strong>（電腦 Alt+M）。短按灰色麥克風時，模型已在快取就從快取載入（變成深色就緒後要再按一次才開始聆聽）；模型尚未下載或載入錯誤時只在畫面短暫顯示「模型尚未下載或載入錯誤，請長按麥克風開啟設定面板。」，不會開啟面板。</td></tr>
+<tr><td>iPhone 按六顆浮動按鈕後提示詞框被鍵盤遮住</td><td>已調整：提示詞框原本沒有焦點時會照常開啟軟鍵盤，交由 iPhone 原生把提示詞框帶進可視範圍；浮動按鈕、字幕膠囊與面板則自動讓開鍵盤、停在鍵盤上方（不會用程式移動 OpenCode 頁面或提示詞框）。原本已有焦點時不捲動畫面。若仍被遮住，請重新整理頁面或重開主畫面圖示一次，讓 Service Worker 更新到新快取。</td></tr>
+<tr><td>正開著 OpenCode 頁面時會跳完成通知嗎？</td><td>不會。頁面在前景時，主機只略過這台裝置：不跳通知、也不扣推播額度；切到背景、鎖屏、關閉頁面或改看其他 App 後，工作完成、失敗或需要你回答問題就恢復通知，其他已訂閱裝置照常收到。「測試通知」與「本機通知測試」仍會照常顯示。</td></tr>
+<tr><td>手機／電腦收不到完成通知</td><td>依序確認：① 瀏覽器推播限制：iPhone 建議 iOS 18.4 以上（iOS 16.4～18.3 可用但不穩定，低於 16.4 收不到通知），必須在「加入主畫面」模式（PWA）下<strong>從主畫面圖示開啟</strong>（Safari 分頁收不到）；② iPhone「設定 → 通知 → YehOpenCodeVoice（或 OpenCode 語音輸入）」允許通知並關閉專注模式／排程摘要；③ 原地按住麥克風 0.6 秒開啟面板，完成通知區塊顯示已啟用、右上角圓點為綠色（橘色＝已因額度用完 12 小時無互動自動停用，請按「訂閱推播」重新啟用；紅色＝通知權限被封鎖；灰色空心＝主機未連線或狀態未知），並確認「此裝置推播額度」不是剩 0 次（剩 0 次時開啟頁面或點開任一則通知就會補滿）；④ 先按「本機通知測試」：看得到就代表手機允許顯示、問題在推播送達；⑤ 按「測試通知」後看面板「上次手機回報」：有顯示已收到並顯示代表正常，顯示失敗請依錯誤訊息檢查通知權限；⑥ 到電腦 <code>logs\voice.log</code> 看推播除錯紀錄（訂閱新增／更新、取消訂閱、額度用完／補滿／自動停用、被拒絕的手機回報或點擊回報、送出結果與 <code>apns-id</code>）；若 log 有「已送到 …push.apple.com（格式=declarative …）」與 apns-id 但手機端未顯示，代表 Apple 已接受但手機端未顯示（平台或系統設定問題，可先按「停用」再按「訂閱推播」重新訂閱，或移除主畫面圖示重新加入）；⑦ 若顯示「主機的推播金鑰已更新」或訂閱失效，再按一次「訂閱推播」；⑧ 若顯示「OpenCode 事件監聽尚未連線」，稍候或重新整理頁面／重新啟動通道（控制台停止→啟動）。</td></tr>
+<tr><td>按「訂閱推播」沒跳出允許通知的視窗，或狀態顯示通知權限已被拒絕</td><td>iPhone 請先加入主畫面並從主畫面開啟，再按一次「訂閱推播」。若曾按「不要」，到 iPhone「設定 → 通知 → YehOpenCodeVoice」改為允許後重新整理頁面再試。Android Chrome／電腦請點網址列左側的網站設定圖示，把「通知」改為允許後重新整理。</td></tr>
+<tr><td>完成通知會外洩提示詞或回覆內容嗎？</td><td>不會。通知只含固定標題「OpenCode」與固定內文（「✅ 任務完成」「❌ 執行失敗」「💬 請回答問題」或測試文字），不含對話標題、提示詞或回覆，並以裝置公鑰加密；提示詞與回覆完整內容只存在你的電腦與 OpenCode。</td></tr>
+<tr><td>想用自己的網域或改站台設定</td><td>本程式只負責把 OpenCode 透過 OpenTunnel 公開並注入語音前端；OpenTunnel 的網域與 OpenCode 本身的設定都不會自動修改。公開 route 固定使用 <code>yeh-voice</code>。</td></tr>
+<tr><td>Windows 防火牆跳出是否允許網路存取</td><td>不需要開放。本程式不會新增防火牆規則，對外 HTTPS 由 OpenTunnel 公開橋接提供，本機閘道只監聽 <code>127.0.0.1</code>；若出現要求允許防火牆的提示，屬於不正常的警告，請勿開放。</td></tr>
+<tr><td>升級後公開網址變成 <code>yeh-voice</code>，手機要重新配對嗎？</td><td>要。route 改為 <code>yeh-voice</code> 後網址不同（不同 origin），舊網址的 cookie、PWA 主畫面圖示與推播訂閱都會失效；請用新網址重新配對手機、重新加入主畫面並重新按「訂閱推播」。模型可先在舊網址匯出單一 <code>.zip</code>，再到新網址匯入，免重新下載。</td></tr>
+<tr><td>手機或電腦顯示「尚未配對」，要怎麼取得配對連結？</td><td>先由主機控制台「驗證碼配對」分頁確認狀態為「已啟用」。在網頁面板按圓圈驚嘆號，等上方顯示廣告圖（四張廣告圖皆缺少或全部載入失敗時，會改顯示「&gt; YehOpenCodeVoice」與「&gt; 作者：HsiupoYeh」兩行文字主視覺）後，拖曳下方滑桿對到主機隨機顯示的目標點並放開，看到綠色勾勾與「驗證成功」再按「發送驗證碼」；到私人 Discord 頻道查看 6 位數驗證碼（5 分鐘內有效），輸入後按「驗證並取得配對連結」。成功後可用手機掃描顯示的 QR Code、按「複製連結」或「開啟連結」完成配對，也可按「下載 QR Code 原圖（PNG）」放大使用；連結限用一次，不會自動跳轉。若控制台功能未啟用或欄位不完整，網頁端不會顯示任何提示。</td></tr>
+<tr><td>一直沒收到 Discord 驗證碼</td><td>確認分頁狀態為「已啟用」、Webhook 仍存在於 Discord 私人頻道（Discord 端重新產生後需貼回分頁重新儲存）；寄碼受主機全體 60 秒冷卻限制（不分來源 IP，成功或失敗都計入，畫面會顯示「請等待 N 秒後再重新發送驗證碼」）；若滑桿通過超過 2 分鐘或寄送失敗，需重新完成滑桿驗證再發送。</td></tr>
+<tr><td>滑桿一直驗證未通過或廣告圖沒顯示</td><td>滑桿目標點由主機隨機產生，拖曳滑塊對到目標點並放開即可；未對到會顯示「驗證未通過，請再試一次」並重新隨機目標點，可再拖曳。廣告圖以 <code>C:\YehOpenCodeVoice\ads\</code> 內四個固定檔名（<code>ad-320x180.png</code>、<code>ad-480x270.png</code>、<code>ad-640x360.png</code>、<code>ad-960x540.png</code>，皆 16:9）為準，可用同名 PNG 覆蓋替換；四張全缺或全部載入失敗時，網頁會改顯示固定的品牌與作者文字主視覺（「&gt; YehOpenCodeVoice」、「&gt; 作者：HsiupoYeh」），不顯示圖片、替代圖示或空白圖框。控制台「驗證碼配對」分頁的廣告圖區會顯示每張圖的實際尺寸與狀態（切到分頁時重新讀取）。</td></tr>
+<tr><td>想停用或清除「驗證碼配對」</td><td>取消勾選 <strong>允許「驗證碼配對」功能</strong> 並按「儲存」會停用但保留設定；按「清除設定」並確認會刪除 <code>config\recovery.json</code>、清空欄位並立即停用（Discord 端的 Webhook 需自行到 Discord 刪除）。</td></tr>
+</tbody>
+</table>
+</div>
+
+<h2 id="commands">進階：命令列選項（選用）</h2>
+
+<p>以下選項供進階使用者或批次檔使用，一般操作不需要。開啟「命令提示字元（系統管理員）」後執行：</p>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>命令</th><th>用途</th></tr>
+</thead>
+<tbody>
+<tr><td><code>YehOpenCodeVoice-Setup-v20261227b.exe /S</code></td><td>靜默安裝，使用預設值：固定安裝到 <code>C:\YehOpenCodeVoice</code>、建立桌面捷徑、不啟用服務、不開啟控制台。目標資料夾必須不存在或完全空白；否則中止不安裝（離開碼 <code>2</code>）。</td></tr>
+<tr><td><code>"C:\YehOpenCodeVoice\Uninstall.exe" /S</code></td><td>靜默解除安裝，同樣會刪除整個安裝資料夾。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe --version</code></td><td>顯示版本。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe --tray</code></td><td>只顯示 Tray 圖示、不跳出控制台（登入自動顯示 Tray 時使用）。若 Windows 服務已停用或移除，會直接結束，不會出現 Tray。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe --install-service</code></td><td>註冊服務為自動啟動並立刻啟動，同時設定登入後自動顯示 Tray（等同控制台「啟用服務」）。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe --uninstall-service</code></td><td>停止並移除服務，同時移除登入自動顯示 Tray 的設定，保留資料（等同控制台「停用服務」）。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe --start-service</code>／<code>--stop-service</code></td><td>只啟動或停止已安裝的服務。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe --pair</code></td><td>在命令提示字元直接印出目前公開網址的一次性配對連結與終端 QR Code，並寫入 <code>C:\YehOpenCodeVoice\pair-url.txt</code>（需通道已在執行中）。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe --download-models</code></td><td><strong>開發者手動復原工具（不屬於建置流程）</strong>：從 GitHub 官方 release 下載 sherpa-onnx v2.0.4 WASM 模型包（約 159 MB）並解壓到 <code>models\sherpa</code>；已就緒時不重下，加 <code>--force</code> 可強制重新下載。建置時 <code>build.bat</code> 只檢查六個模型檔存在且大小達門檻，不會呼叫此工具下載模型。一般使用者不需要執行；安裝包已內含模型，缺模型時請重新安裝本程式。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe --run</code></td><td>前景引擎模式（不開控制台，日誌寫入 <code>logs\voice.log</code>）；主要供測試與除錯使用。</td></tr>
+</tbody>
+</table>
+</div>
+
+<p>安裝位置固定，安裝程式不提供變更位置的選項；即使加上 <code>/D=路徑</code>，仍會安裝到 <code>C:\YehOpenCodeVoice</code>。命令列模式在 <code>cmd.exe</code>／PowerShell 中執行時會自動把輸出接回主控台；若被重導到檔案或管線，輸出就跟著重導。</p>
+
+<hr>
+
+<p class="meta">YehOpenCodeVoice v20261227b　｜　HsiupoYeh　｜　2026-12-28</p>
+
+</article>
+</body>
+</html>

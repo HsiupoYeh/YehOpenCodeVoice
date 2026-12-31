@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.bat text eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.exe binary
+*.zip binary
+*.wasm binary
+*.ttf binary
+*.woff2 binary

@@ -1,0 +1,26 @@
+{
+  "name": "OpenCode 語音輸入 (YehOpenCodeVoice)",
+  "short_name": "OC Voice",
+  "description": "在 OpenCode Web 使用本機 WASM 語音輸入（SenseVoice int8 + Silero VAD），邊講邊出字、停頓定稿。",
+  "lang": "zh-Hant",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0b0d12",
+  "theme_color": "#0b0d12",
+  "icons": [
+    {
+      "src": "/__voice/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/__voice/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

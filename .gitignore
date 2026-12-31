@@ -1,0 +1,16 @@
+# Build outputs and local artifacts (never committed)
+/exe/
+/models/
+/backup/
+/config/
+/data/
+/logs/
+/url.txt
+/recovery.json
+src/rsrc.syso
+*.prod
+*.bak
+*.tmp
+*.log
+*-dev.exe
+YehOpenCodeVoice-dev.exe
