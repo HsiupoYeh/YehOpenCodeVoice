@@ -34,6 +34,7 @@ type instanceCommand struct {
 type instanceServer struct {
 	pipe windows.Handle
 	name string
+	done chan struct{}
 
 	mu      sync.Mutex
 	handler func(instanceCommand)
@@ -71,7 +72,7 @@ func createInstancePipe(name string) (*instanceServer, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &instanceServer{pipe: h, name: name}, nil
+	return &instanceServer{pipe: h, name: name, done: make(chan struct{})}, nil
 }
 
 // acquireSingleInstance returns (server, true) when this process is the
@@ -104,6 +105,7 @@ func acquireSingleInstance(startHidden bool) (*instanceServer, bool) {
 }
 
 func (s *instanceServer) serve() {
+	defer close(s.done)
 	for {
 		s.mu.Lock()
 		pipe := s.pipe
@@ -174,9 +176,36 @@ func (s *instanceServer) close() {
 	s.closed = true
 	pipe := s.pipe
 	s.pipe = 0
+	done := s.done
 	s.mu.Unlock()
-	if pipe != 0 {
-		_ = windows.CloseHandle(pipe)
+
+	if pipe == 0 {
+		return
+	}
+
+	// CloseHandle on a synchronous named pipe blocks in the kernel while
+	// another thread is waiting in ConnectNamedPipe (or ReadFile/WriteFile)
+	// on the same handle. Cancel the pending I/O and wait briefly for the
+	// serve goroutine to leave before closing the handle. If it still does
+	// not finish, skip CloseHandle: this only runs during process shutdown,
+	// and Windows releases the handle when the process exits.
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		_ = windows.CancelIoEx(pipe, nil)
+		if done == nil {
+			_ = windows.CloseHandle(pipe)
+			return
+		}
+		select {
+		case <-done:
+			_ = windows.CloseHandle(pipe)
+			return
+		default:
+		}
+		if time.Now().After(deadline) {
+			return
+		}
+		time.Sleep(10 * time.Millisecond)
 	}
 }
 

@@ -33,7 +33,7 @@ ${Using:StrFunc} StrStr
 
 !define APP_NAME "YehOpenCodeVoice"
 !define COMPANY "HsiupoYeh"
-!define VERSION "v20261227b"
+!define VERSION "v20261230a"
 !define INSTALL_DIR "C:\YehOpenCodeVoice"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\YehOpenCodeVoice"
 !define UNINSTALLER "$INSTDIR\Uninstall.exe"
@@ -48,7 +48,7 @@ ShowUninstDetails nevershow
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 
-VIProductVersion "2026.12.27.2"
+VIProductVersion "2026.12.30.1"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "CompanyName" "${COMPANY}"
 VIAddVersionKey "FileDescription" "${APP_NAME} Setup"

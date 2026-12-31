@@ -39,7 +39,7 @@ func loadConfig(paths tunnel.Paths, logger *tunnel.Logger) tunnel.Config {
 // on the public tunnel origin. The code is created by the OpenCode service
 // itself; the engine only supplies the public host.
 func runPairCLI(paths tunnel.Paths) {
-	cfg := loadConfig(paths, tunnel.NewLogger(paths.LogFile, nil))
+	cfg := loadConfig(paths, tunnel.NewLogger(paths.Logs, nil))
 	svc, err := opencode.Discover(cfg.OpenCodeServiceFile)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
@@ -97,7 +97,7 @@ func main() {
 
 		case "--service":
 			_ = tunnel.EnsureDirs(paths)
-			logger := tunnel.NewLogger(paths.LogFile, nil)
+			logger := tunnel.NewLogger(paths.Logs, nil)
 			cfg := loadConfig(paths, logger)
 			logger.Printf("Windows 服務模式啟動（%s %s）", tunnel.AppName, tunnel.Version)
 			if err := service.Run(func(ctx context.Context, logf func(string, ...any)) error {
@@ -110,7 +110,7 @@ func main() {
 
 		case "--install-service":
 			_ = tunnel.EnsureDirs(paths)
-			logger := tunnel.NewLogger(paths.LogFile, nil)
+			logger := tunnel.NewLogger(paths.Logs, nil)
 			exe, err := executablePath()
 			if err == nil {
 				err = service.Install(exe)
@@ -123,7 +123,7 @@ func main() {
 			return
 
 		case "--uninstall-service":
-			logger := tunnel.NewLogger(paths.LogFile, nil)
+			logger := tunnel.NewLogger(paths.Logs, nil)
 			if err := service.StopAndRemove(); err != nil {
 				logger.Printf("移除 Windows 服務失敗：%v", err)
 				os.Exit(1)
@@ -149,7 +149,7 @@ func main() {
 
 		case "--run":
 			_ = tunnel.EnsureDirs(paths)
-			logger := tunnel.NewLogger(paths.LogFile, nil)
+			logger := tunnel.NewLogger(paths.Logs, nil)
 			cfg := loadConfig(paths, logger)
 			logger.Printf("前景引擎模式啟動（%s %s --run）", tunnel.AppName, tunnel.Version)
 			if err := engine.New(cfg, paths, logger.Printf).Run(context.Background()); err != nil {

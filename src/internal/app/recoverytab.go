@@ -70,10 +70,13 @@ func (g *gui) newRecoveryTab() (*recoveryTab, error) {
 	_ = statusLayout.SetMargins(walk.Margins{})
 	_ = statusLayout.SetSpacing(6)
 	_ = statusRow.SetLayout(statusLayout)
+	if _, err := newFocusSink(statusRow); err != nil {
+		return nil, err
+	}
 	if l, e := walk.NewLabel(statusRow); e == nil {
 		_ = l.SetText("狀態：")
 	}
-	t.statusLabel, err = walk.NewLabel(statusRow)
+	t.statusLabel, err = newEllipsisLabel(statusRow)
 	if err != nil {
 		return nil, err
 	}
@@ -144,7 +147,7 @@ func (g *gui) newRecoveryTab() (*recoveryTab, error) {
 	}
 	_ = t.clearBtn.SetText("清除設定")
 	t.clearBtn.Clicked().Attach(t.onClear)
-	t.hintLabel, err = walk.NewLabel(actionRow)
+	t.hintLabel, err = newEllipsisLabel(actionRow)
 	if err != nil {
 		return nil, err
 	}
@@ -291,14 +294,14 @@ func (t *recoveryTab) updateLabels() {
 	if t.loadErr {
 		status = "未啟用（設定檔 recovery.json 無法讀取）"
 	}
-	_ = t.statusLabel.SetText(status)
+	setLabelText(t.statusLabel, status)
 	hint := ""
 	if t.dirty() {
 		hint = "尚有未儲存的變更（按「儲存」才生效）"
 	} else if t.loadErr {
 		hint = "可按「清除設定」刪除無法讀取的設定檔後重新設定"
 	}
-	_ = t.hintLabel.SetText(hint)
+	setLabelText(t.hintLabel, hint)
 }
 
 func (t *recoveryTab) onSave() {

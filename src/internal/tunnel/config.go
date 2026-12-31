@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sync"
 	"time"
 )
@@ -15,7 +16,7 @@ const (
 	// product version: CLI --version, GUI title/About, startup logs and
 	// /__voice/ping). It is managed independently from module and
 	// third-party versions.
-	Version = "v20261227b"
+	Version = "v20261230a"
 	// OpenTunnelVersion is the OpenTunnel module version (User-Agent,
 	// clientInfo and tunnel startup log). Bump it only when the OpenTunnel
 	// module changes; product-only releases keep the previous value.
@@ -35,7 +36,6 @@ type Paths struct {
 	Data    string
 	Config  string
 	Logs    string
-	LogFile string
 	URLFile string
 }
 
@@ -53,7 +53,6 @@ func DefaultPaths() Paths {
 		Data:    filepath.Join(root, "data", "opentunnel"),
 		Config:  configDir,
 		Logs:    logDir,
-		LogFile: filepath.Join(logDir, "voice.log"),
 		URLFile: filepath.Join(root, "url.txt"),
 	}
 }
@@ -176,58 +175,113 @@ func LoadConfig(p Paths) (Config, error) {
 // LogFunc receives one formatted log line (without a trailing newline).
 type LogFunc func(line string)
 
-// Logger writes timestamped lines to the application log and an optional UI
-// sink. The file is rotated once at 5 MiB.
+const (
+	logDateLayout = "2006-01-02"
+	// logRetentionDays is the number of calendar days kept on disk, counting
+	// the current day. Older daily files are removed on every write.
+	logRetentionDays = 7
+)
+
+var dailyLogPattern = regexp.MustCompile(`^voice-(\d{4}-\d{2}-\d{2})\.log$`)
+
+// LogPathFor returns the daily log file for the given local calendar day:
+// <dir>\voice-YYYY-MM-DD.log.
+func LogPathFor(dir string, day time.Time) string {
+	return filepath.Join(dir, "voice-"+day.Format(logDateLayout)+".log")
+}
+
+func dailyLogPath(dir, day string) string {
+	return filepath.Join(dir, "voice-"+day+".log")
+}
+
+// cleanupOldLogs deletes dated log files older than the retention window.
+// Only files named voice-YYYY-MM-DD.log are considered; anything else in the
+// directory is left alone. Best effort: errors do not interrupt logging.
+func cleanupOldLogs(dir string, now time.Time) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return
+	}
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	cutoff := today.AddDate(0, 0, -(logRetentionDays - 1))
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		m := dailyLogPattern.FindStringSubmatch(entry.Name())
+		if m == nil {
+			continue
+		}
+		day, err := time.ParseInLocation(logDateLayout, m[1], now.Location())
+		if err != nil || !day.Before(cutoff) {
+			continue
+		}
+		_ = os.Remove(filepath.Join(dir, entry.Name()))
+	}
+}
+
+// Logger writes timestamped lines to a daily log file in dir and an optional
+// UI sink. Each write goes to voice-YYYY-MM-DD.log for the current local day;
+// when the date changes the previous file is closed and a new one is opened.
+// Every write also removes daily files outside the 7-day retention window.
 type Logger struct {
 	mu   sync.Mutex
-	path string
+	dir  string
+	day  string
 	file *os.File
-	size int64
 	sink LogFunc
 }
 
-func NewLogger(path string, sink LogFunc) *Logger {
-	l := &Logger{path: path, sink: sink}
-	_ = l.open()
+// NewLogger creates a logger for the logs directory dir.
+func NewLogger(dir string, sink LogFunc) *Logger {
+	l := &Logger{dir: dir, sink: sink}
+	now := time.Now()
+	_ = l.openDay(now.Format(logDateLayout))
+	cleanupOldLogs(dir, now)
 	return l
 }
 
-func (l *Logger) open() error {
-	if err := os.MkdirAll(filepath.Dir(l.path), 0o700); err != nil {
+func (l *Logger) openDay(day string) error {
+	if err := os.MkdirAll(l.dir, 0o700); err != nil {
 		return err
 	}
-	f, err := os.OpenFile(l.path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
+	f, err := os.OpenFile(dailyLogPath(l.dir, day), os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0o600)
 	if err != nil {
 		return err
 	}
-	if fi, err := f.Stat(); err == nil {
-		l.size = fi.Size()
-	}
 	l.file = f
+	l.day = day
 	return nil
+}
+
+// Close closes the currently open daily log file. A later Printf reopens it.
+func (l *Logger) Close() {
+	l.mu.Lock()
+	if l.file != nil {
+		_ = l.file.Close()
+		l.file = nil
+	}
+	l.mu.Unlock()
 }
 
 // Printf formats and writes one log line.
 func (l *Logger) Printf(format string, args ...any) {
 	msg := fmt.Sprintf(format, args...)
-	line := time.Now().Format("2006-01-02 15:04:05") + " " + msg
+	now := time.Now()
+	line := now.Format("2006-01-02 15:04:05") + " " + msg
+	day := now.Format(logDateLayout)
 	l.mu.Lock()
-	if l.file == nil {
-		_ = l.open()
-	}
-	if l.file != nil {
-		if l.size > 5*1024*1024 {
+	if l.file == nil || l.day != day {
+		if l.file != nil {
 			_ = l.file.Close()
 			l.file = nil
-			_ = os.Remove(l.path + ".old")
-			_ = os.Rename(l.path, l.path+".old")
-			_ = l.open()
 		}
-		if l.file != nil {
-			n, _ := l.file.WriteString(line + "\n")
-			l.size += int64(n)
-			_ = l.file.Sync()
-		}
+		_ = l.openDay(day)
+	}
+	cleanupOldLogs(l.dir, now)
+	if l.file != nil {
+		_, _ = l.file.WriteString(line + "\n")
+		_ = l.file.Sync()
 	}
 	sink := l.sink
 	l.mu.Unlock()

@@ -126,7 +126,7 @@ if defined MAKENSIS (
         echo ERROR: makensis failed.
         exit /b 1
     )
-    for %%F in ("%ROOT%exe\YehOpenCodeVoice-Setup-v20261227b.exe") do echo   Built: %%~nxF - %%~zF bytes
+    for %%F in ("%ROOT%exe\YehOpenCodeVoice-Setup-v20261230a.exe") do echo   Built: %%~nxF - %%~zF bytes
 ) else (
     echo [6/7] makensis.exe not found - skipped installer. Install NSIS 3.13 and rerun.
     echo       Expected under Program Files or Program Files x86 in the NSIS folder.

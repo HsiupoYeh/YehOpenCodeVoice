@@ -113,8 +113,11 @@ func (ps *pairState) build() error {
 	if l, e := walk.NewLabel(dlg); e == nil {
 		_ = l.SetText("用手機相機掃描 QR Code，登入同一套 OpenCode（一次性、限時有效）：")
 	}
-	ps.expiry, _ = walk.NewLabel(dlg)
-	_ = ps.expiry.SetText("有效期：—")
+	ps.expiry, err = newEllipsisLabel(dlg)
+	if err != nil {
+		return err
+	}
+	setLabelText(ps.expiry, "有效期：—")
 
 	ps.qr, err = walk.NewCustomWidgetPixels(dlg, 0, func(canvas *walk.Canvas, _ walk.Rectangle) error {
 		bounds := ps.qr.ClientBoundsPixels()
@@ -180,11 +183,11 @@ func (ps *pairState) build() error {
 	}
 	_ = ps.urlEdit.SetReadOnly(true)
 
-	ps.status, err = walk.NewLabel(dlg)
+	ps.status, err = newEllipsisLabel(dlg)
 	if err != nil {
 		return err
 	}
-	_ = ps.status.SetText("準備中…")
+	setLabelText(ps.status, "準備中…")
 
 	buttons, err := walk.NewComposite(dlg)
 	if err != nil {
@@ -301,15 +304,15 @@ func (ps *pairState) updateExpiry() {
 		return
 	}
 	if ps.expiresAt.IsZero() {
-		_ = ps.expiry.SetText("有效期：—")
+		setLabelText(ps.expiry, "有效期：—")
 		return
 	}
 	remaining := time.Until(ps.expiresAt)
 	if remaining <= 0 {
-		_ = ps.expiry.SetText("有效期：已過期（請按「重新產生」取得新 QR Code）")
+		setLabelText(ps.expiry, "有效期：已過期（請按「重新產生」取得新 QR Code）")
 		return
 	}
-	_ = ps.expiry.SetText("有效期剩下：" + opencode.FormatExpiry(remaining) + "（一次性使用）")
+	setLabelText(ps.expiry, "有效期剩下："+opencode.FormatExpiry(remaining)+"（一次性使用）")
 }
 
 func (ps *pairState) setStatus(text string, isErr bool) {
@@ -317,7 +320,7 @@ func (ps *pairState) setStatus(text string, isErr bool) {
 		return
 	}
 	ps.dlg.Synchronize(func() {
-		_ = ps.status.SetText(text)
+		setLabelText(ps.status, text)
 	})
 	if isErr {
 		ps.logf("%s", text)
@@ -326,6 +329,6 @@ func (ps *pairState) setStatus(text string, isErr bool) {
 
 func (ps *pairState) setExpiry(text string) {
 	if ps.expiry != nil {
-		_ = ps.expiry.SetText("有效期：" + text)
+		setLabelText(ps.expiry, "有效期："+text)
 	}
 }

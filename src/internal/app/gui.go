@@ -30,6 +30,9 @@ const (
 	appWidth    = 880
 	appHeight   = 600
 	maxLogLines = 2000
+	// Win32 multiline edit controls default to a 30,000-character limit.
+	// Keep enough room for maxLogLines so the log panel never freezes mid-line.
+	maxLogChars = 2000000
 )
 
 // engineManager runs the gateway+tunnel engine inside the elevated GUI
@@ -137,6 +140,7 @@ type gui struct {
 
 	currentURL string
 	lastLog    string
+	logDay     string
 	logOffset  int64
 	logLines   int
 
@@ -165,13 +169,22 @@ func runGUI(startHidden bool) {
 	paths := tunnel.DefaultPaths()
 	_ = tunnel.EnsureDirs(paths)
 
-	logger := tunnel.NewLogger(paths.LogFile, nil)
+	logger := tunnel.NewLogger(paths.Logs, nil)
+	// The log panel only shows lines written after this point: start at the
+	// current end of today's file instead of loading existing history.
+	now := time.Now()
+	var logOffset int64
+	if fi, err := os.Stat(tunnel.LogPathFor(paths.Logs, now)); err == nil {
+		logOffset = fi.Size()
+	}
 	g := &gui{
-		paths:    paths,
-		logger:   logger,
-		logf:     logger.Printf,
-		stopPoll: make(chan struct{}),
-		instance: srv,
+		paths:     paths,
+		logger:    logger,
+		logf:      logger.Printf,
+		stopPoll:  make(chan struct{}),
+		instance:  srv,
+		logDay:    now.Format("2006-01-02"),
+		logOffset: logOffset,
 	}
 	cfg, cfgErr := tunnel.LoadConfig(paths)
 	if cfgErr != nil {
@@ -236,6 +249,28 @@ func loadAppIcon(logf func(string, ...any)) *walk.Icon {
 		logf("載入程式圖示資源失敗，改用系統預設圖示")
 	}
 	return walk.IconApplication()
+}
+
+// newEllipsisLabel creates a single-line label that shrinks with the layout
+// instead of contributing its full text width to the window's minimum width.
+// Without an ellipsis mode, a long transient status/error string makes Walk
+// grow the whole window and never shrink it back.
+func newEllipsisLabel(parent walk.Container) (*walk.Label, error) {
+	l, err := walk.NewLabel(parent)
+	if err != nil {
+		return nil, err
+	}
+	if err := l.SetEllipsisMode(walk.EllipsisEnd); err != nil {
+		return nil, err
+	}
+	return l, nil
+}
+
+// setLabelText keeps the full text available as a tooltip while the visible
+// label is allowed to elide at its allocated width.
+func setLabelText(label *walk.Label, text string) {
+	_ = label.SetToolTipText(text)
+	_ = label.SetText(text)
 }
 
 func (g *gui) build() error {
@@ -303,20 +338,23 @@ func (g *gui) build() error {
 	_ = statusRowLayout.SetMargins(walk.Margins{})
 	_ = statusRowLayout.SetSpacing(6)
 	_ = statusRow.SetLayout(statusRowLayout)
+	if _, err := newFocusSink(statusRow); err != nil {
+		return err
+	}
 	if l, e := walk.NewLabel(statusRow); e == nil {
 		_ = l.SetText("狀態：")
 	}
-	g.statusLabel, err = walk.NewLabel(statusRow)
+	g.statusLabel, err = newEllipsisLabel(statusRow)
 	if err != nil {
 		return err
 	}
-	_ = g.statusLabel.SetText("已停止")
+	setLabelText(g.statusLabel, "已停止")
 
-	g.opencodeLabel, err = walk.NewLabel(clientGroup)
+	g.opencodeLabel, err = newEllipsisLabel(clientGroup)
 	if err != nil {
 		return err
 	}
-	_ = g.opencodeLabel.SetText("OpenCode：尚未連線")
+	setLabelText(g.opencodeLabel, "OpenCode：尚未連線")
 
 	urlRow, err := walk.NewComposite(clientGroup)
 	if err != nil {
@@ -348,17 +386,17 @@ func (g *gui) build() error {
 	_ = g.openBtn.SetText("開啟")
 	g.openBtn.Clicked().Attach(func() { g.onOpenURL() })
 
-	g.routeLabel, err = walk.NewLabel(clientGroup)
+	g.routeLabel, err = newEllipsisLabel(clientGroup)
 	if err != nil {
 		return err
 	}
-	_ = g.routeLabel.SetText(g.routeLine())
+	setLabelText(g.routeLabel, g.routeLine())
 
-	g.bundleLabel, err = walk.NewLabel(clientGroup)
+	g.bundleLabel, err = newEllipsisLabel(clientGroup)
 	if err != nil {
 		return err
 	}
-	_ = g.bundleLabel.SetText("語音模型：檢查中…")
+	setLabelText(g.bundleLabel, "語音模型：檢查中…")
 
 	actionRow, err := walk.NewComposite(clientGroup)
 	if err != nil {
@@ -404,16 +442,16 @@ func (g *gui) build() error {
 	_ = serviceLayout.SetSpacing(6)
 	_ = serviceGroup.SetLayout(serviceLayout)
 
-	g.serviceStatusLabel, err = walk.NewLabel(serviceGroup)
+	g.serviceStatusLabel, err = newEllipsisLabel(serviceGroup)
 	if err != nil {
 		return err
 	}
-	_ = g.serviceStatusLabel.SetText("Windows 服務：尚未啟用")
-	serviceNote, err := walk.NewLabel(serviceGroup)
+	setLabelText(g.serviceStatusLabel, "Windows 服務：尚未啟用")
+	serviceNote, err := newEllipsisLabel(serviceGroup)
 	if err != nil {
 		return err
 	}
-	_ = serviceNote.SetText("啟用後會註冊為自動啟動的 Windows 服務（LocalSystem）；關閉此控制台後仍會持續提供通道，下次登入會自動顯示 Tray。")
+	setLabelText(serviceNote, "啟用後會註冊為自動啟動的 Windows 服務（LocalSystem）；關閉此控制台後仍會持續提供通道，下次登入會自動顯示 Tray。")
 
 	serviceButtons, err := walk.NewComposite(serviceGroup)
 	if err != nil {
@@ -445,11 +483,32 @@ func (g *gui) build() error {
 	logLayout := walk.NewVBoxLayout()
 	_ = logLayout.SetMargins(walk.Margins{HNear: 10, VNear: 8, HFar: 10, VFar: 8})
 	_ = logGroup.SetLayout(logLayout)
+	logHeader, err := walk.NewComposite(logGroup)
+	if err != nil {
+		return err
+	}
+	logHeaderLayout := walk.NewHBoxLayout()
+	_ = logHeaderLayout.SetMargins(walk.Margins{})
+	_ = logHeaderLayout.SetSpacing(6)
+	_ = logHeader.SetLayout(logHeaderLayout)
+	logNote, err := newEllipsisLabel(logHeader)
+	if err != nil {
+		return err
+	}
+	setLabelText(logNote, "只顯示開啟後的新訊息（最多 2000 行）")
+	_ = logHeaderLayout.SetStretchFactor(logNote, 1)
+	openLogsBtn, err := walk.NewPushButton(logHeader)
+	if err != nil {
+		return err
+	}
+	_ = openLogsBtn.SetText("開啟日誌資料夾")
+	openLogsBtn.Clicked().Attach(func() { g.onOpenLogsDir() })
 	g.logEdit, err = walk.NewTextEditWithStyle(logGroup, win.WS_VSCROLL|win.ES_AUTOVSCROLL)
 	if err != nil {
 		return err
 	}
 	_ = g.logEdit.SetReadOnly(true)
+	g.logEdit.SetMaxLength(maxLogChars)
 	_ = logLayout.SetStretchFactor(g.logEdit, 1)
 
 	_ = mainLayout.SetStretchFactor(logGroup, 1)
@@ -462,17 +521,30 @@ func (g *gui) build() error {
 	historyLayout := walk.NewVBoxLayout()
 	_ = historyLayout.SetMargins(walk.Margins{HNear: 10, VNear: 10, HFar: 10, VFar: 10})
 	_ = historyPage.SetLayout(historyLayout)
+	if _, err := newFocusSink(historyPage); err != nil {
+		return err
+	}
 	historyEdit, err := walk.NewTextEditWithStyle(historyPage, win.WS_VSCROLL|win.ES_AUTOVSCROLL)
 	if err != nil {
 		return err
 	}
 	_ = historyEdit.SetReadOnly(true)
+	historyEdit.SetMaxLength(maxLogChars)
 	_ = historyEdit.SetText("YehOpenCodeVoice 更新紀錄\r\n\r\n" +
+		"v20261230a\r\n" +
+		"- 日誌：改為按日分檔 `logs\\voice-YYYY-MM-DD.log`，每次寫入檢查並刪除超過 7 天（含今天共保留 7 天）的日期檔。控制台日誌面板不再載入舊紀錄，只顯示開啟後的新訊息（最多 2,000 行）並修正 30,000 字元上限造成的截斷；新增「開啟日誌資料夾」按鈕，完整歷史請自行開啟檔案查看。\r\n" +
+		"- OpenCode 2.7.0：已實測通過（沿用 2.6.7 Rune 介面相容處理）。\r\n" +
+		"- 靜態資產快取：OpenCode 2.6.x／2.7.0 前端帶版本參數（`?v=`）的 JS／WASM 與 `snippets/` 模組，經本機閘道改寫為 `Cache-Control: public, max-age=31536000, immutable`，重開頁面不必再逐一 revalidate 穿過 OpenTunnel；未帶版本參數的字型、manifest、圖示與 API 維持原本 no-cache、不寫入快取。\r\n" +
+		"- 控制台版面：狀態、OpenCode、語音模型、Route、Windows 服務、驗證碼分頁與配對視窗的動態單行 Label 改為可省略（Ellipsis）並以 Tooltip 顯示全文，避免長訊息把視窗最小寬度撐大且無法縮回；切換分頁時不再自動全選文字框內容。\r\n" +
+		"- 結束流程：修正 Tray 右鍵「結束」後行程仍留在工作管理員的問題；關閉單一實例具名管道前先取消阻塞中的連線，避免視窗與引擎都已停止後行程卡在管道關閉。\r\n" +
+		"- 元件版本：主程式、NSIS 安裝程式 v20261230a；Voice 模組 v20261227b（未修改，沿用）；OpenTunnel 模組 v20261227a（未修改，沿用）；Service Worker Shell v20261227a1（未修改，沿用）；Sherpa 模型快取 v1；sherpa-onnx v2.0.4；opencc-js v1.4.2。\r\n" +
+		"\r\n" +
 		"v20261227b\r\n" +
 		"- OpenCode 2.6.7（Rune）相容：HTML 路由強制 identity 編碼以確保注入，其他靜態資產／API 保留壓縮；配對驗證同時接受 Cookie 與 Authorization。\r\n" +
 		"- 語音前端：新增 OpenCode 2.6.7 Rune 提示詞框（canvas／a11y DOM）定位與聚焦，沿用既有插入、選取、歷史與送出邏輯；沒有 Rune 介面時沿用 2.4.2 選擇器路徑。\r\n" +
 		"- 推送與復原 API：配對後附帶 OpenCode 儲存憑證，避免 401。\r\n" +
 		"- 元件版本：主程式、Voice、NSIS 安裝程式 v20261227b；OpenTunnel 模組 v20261227a（未修改，沿用）；Service Worker Shell v20261227a1（未修改，沿用）；Sherpa 模型快取 v1；sherpa-onnx v2.0.4；opencc-js v1.4.2。\r\n" +
+		"\r\n" +
 		"v20261227a\r\n" +
 		"- 語音輸入：瀏覽器端內建 SenseVoice int8 + Silero VAD（WASM／Web Worker），邊講邊顯示、停頓自動定稿並插入提示詞框；音訊不上傳。\r\n" +
 		"- 中文輸出：內嵌 opencc-js 即時簡轉繁（預設台灣用語），可切換台灣字形／香港／不轉換。\r\n" +
@@ -762,6 +834,16 @@ func (g *gui) onOpenURL() {
 	}
 }
 
+func (g *gui) onOpenLogsDir() {
+	if err := os.MkdirAll(g.paths.Logs, 0o700); err != nil {
+		walk.MsgBox(g.mw, windowTitle, "無法建立日誌資料夾：\n"+err.Error(), walk.MsgBoxOK|walk.MsgBoxIconError)
+		return
+	}
+	if err := exec.Command("explorer.exe", g.paths.Logs).Start(); err != nil {
+		walk.MsgBox(g.mw, windowTitle, "開啟日誌資料夾失敗：\n"+err.Error(), walk.MsgBoxOK|walk.MsgBoxIconError)
+	}
+}
+
 func (g *gui) onExit() {
 	if !g.exiting.CompareAndSwap(false, true) {
 		return
@@ -835,8 +917,8 @@ func (g *gui) refreshUI() {
 	if busy {
 		statusText += "［處理中…］"
 	}
-	_ = g.statusLabel.SetText(statusText)
-	_ = g.serviceStatusLabel.SetText(serviceText)
+	setLabelText(g.statusLabel, statusText)
+	setLabelText(g.serviceStatusLabel, serviceText)
 
 	// OpenCode status line.
 	opencodeText := "OpenCode：尚未連線（請先開啟 OpenCode 桌面版，再按「啟動」）"
@@ -852,16 +934,16 @@ func (g *gui) refreshUI() {
 			opencodeText = "OpenCode：" + st.LastError.Error()
 		}
 	}
-	_ = g.opencodeLabel.SetText(opencodeText)
+	setLabelText(g.opencodeLabel, opencodeText)
 
 	// Model bundle status.
 	missing := engine.MissingBundleFiles(engine.ModelsDir(g.paths))
 	if len(missing) == 0 {
-		_ = g.bundleLabel.SetText("語音模型：SenseVoice int8 + Silero VAD 已就緒（models\\sherpa）")
+		setLabelText(g.bundleLabel, "語音模型：SenseVoice int8 + Silero VAD 已就緒（models\\sherpa）")
 	} else {
-		_ = g.bundleLabel.SetText(fmt.Sprintf("語音模型：缺少 %d 個檔案（%s），請重新安裝本程式", len(missing), strings.Join(missing, ", ")))
+		setLabelText(g.bundleLabel, fmt.Sprintf("語音模型：缺少 %d 個檔案（%s），請重新安裝本程式", len(missing), strings.Join(missing, ", ")))
 	}
-	_ = g.routeLabel.SetText(g.routeLine())
+	setLabelText(g.routeLabel, g.routeLine())
 
 	// URL from url.txt.
 	urlText := ""
@@ -916,7 +998,19 @@ func (g *gui) engineStatusSnapshot() engine.Status {
 }
 
 func (g *gui) appendNewLog() {
-	file, err := os.Open(g.paths.LogFile)
+	now := time.Now()
+	day := now.Format("2006-01-02")
+	path := tunnel.LogPathFor(g.paths.Logs, now)
+	if g.logDay != day {
+		// A new calendar day starts a new file: follow it from the beginning
+		// and drop yesterday's lines from the panel.
+		g.logDay = day
+		g.logOffset = 0
+		g.logLines = 0
+		g.lastLog = ""
+		_ = g.logEdit.SetText("")
+	}
+	file, err := os.Open(path)
 	if err != nil {
 		return
 	}
@@ -927,6 +1021,7 @@ func (g *gui) appendNewLog() {
 	}
 	size := info.Size()
 	if size < g.logOffset {
+		// The file was truncated or replaced; start over with what is there now.
 		g.logOffset = 0
 		g.logLines = 0
 		g.lastLog = ""
@@ -935,7 +1030,8 @@ func (g *gui) appendNewLog() {
 	if size == g.logOffset {
 		return
 	}
-	start := g.logOffset
+	prev := g.logOffset
+	start := prev
 	const maxChunk = 64 * 1024
 	if size-start > maxChunk {
 		start = size - maxChunk
@@ -947,12 +1043,15 @@ func (g *gui) appendNewLog() {
 	if err != nil || len(data) == 0 {
 		return
 	}
-	g.logOffset = size
+	g.logOffset = start + int64(len(data))
 	text := string(data)
-	if start > 0 {
-		if idx := strings.IndexByte(text, '\n'); idx >= 0 {
-			text = text[idx+1:]
+	if start > prev {
+		// We skipped ahead over a large backlog; begin at the next full line.
+		idx := strings.IndexByte(text, '\n')
+		if idx < 0 {
+			return
 		}
+		text = text[idx+1:]
 	}
 	if text == "" {
 		return
@@ -961,8 +1060,8 @@ func (g *gui) appendNewLog() {
 	text = strings.ReplaceAll(text, "\n", "\r\n")
 	g.logEdit.AppendText(text)
 	g.logLines += strings.Count(text, "\n")
-	// Keep only the newest maxLogLines lines in the UI; the on-disk log still
-	// rotates at 5 MiB and is untouched.
+	// Keep only the newest maxLogLines lines in the panel; the daily file on
+	// disk stays complete until the 7-day retention removes it.
 	if g.logLines > maxLogLines {
 		all := strings.ReplaceAll(g.logEdit.Text(), "\r\n", "\n")
 		all = strings.TrimSuffix(all, "\n")

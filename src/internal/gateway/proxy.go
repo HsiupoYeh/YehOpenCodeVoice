@@ -96,6 +96,53 @@ func needsIdentityEncoding(r *http.Request) bool {
 	return !strings.Contains(last, ".")
 }
 
+const immutableAssetCacheControl = "public, max-age=31536000, immutable"
+
+// isImmutableStaticAsset reports whether a proxied response is an OpenCode
+// front-end asset whose URL is content-versioned and can therefore be cached
+// by the browser without revalidation. OpenCode 2.6.x serves boot.js, app.js,
+// app_bg.wasm and every snippets/ module with "?v=<build>" but marks them all
+// "Cache-Control: no-cache", forcing dozens of conditional requests (and the
+// ~10 MB WASM bundle) through OpenTunnel on each page load. Only versioned
+// static files are rewritten; unversioned files (fonts/*.woff2,
+// manifest.webmanifest, icons without "?v=") keep upstream's no-cache policy,
+// and API routes are never touched.
+func isImmutableStaticAsset(r *http.Request) bool {
+	if r == nil || r.URL == nil {
+		return false
+	}
+	if r.Method != http.MethodGet && r.Method != http.MethodHead {
+		return false
+	}
+	p := r.URL.Path
+	for _, prefix := range []string{"/api", "/__voice", "/__recovery"} {
+		if p == prefix || strings.HasPrefix(p, prefix+"/") {
+			return false
+		}
+	}
+	if !hasStaticAssetExtension(p) {
+		return false
+	}
+	if strings.TrimSpace(r.URL.Query().Get("v")) != "" {
+		return true
+	}
+	return strings.HasPrefix(p, "/snippets/")
+}
+
+func hasStaticAssetExtension(p string) bool {
+	lower := strings.ToLower(p)
+	for _, ext := range []string{
+		".js", ".mjs", ".wasm", ".css",
+		".woff2", ".woff", ".ttf", ".otf",
+		".png", ".jpg", ".jpeg", ".gif", ".webp", ".svg", ".ico",
+	} {
+		if strings.HasSuffix(lower, ext) {
+			return true
+		}
+	}
+	return false
+}
+
 func (s *Server) modifyResponse(resp *http.Response) error {
 	ct := strings.ToLower(resp.Header.Get("Content-Type"))
 	if ct == "" {
@@ -104,6 +151,11 @@ func (s *Server) modifyResponse(resp *http.Response) error {
 		ct = strings.ToLower(mime.TypeByExtension(".html"))
 	}
 	if resp.StatusCode != http.StatusOK || !strings.HasPrefix(strings.TrimSpace(ct), "text/html") {
+		if resp.StatusCode == http.StatusOK && isImmutableStaticAsset(resp.Request) {
+			resp.Header.Set("Cache-Control", immutableAssetCacheControl)
+			resp.Header.Del("Pragma")
+			resp.Header.Del("Expires")
+		}
 		return nil
 	}
 	// HTML routes are requested with identity encoding, but if upstream still

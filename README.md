@@ -2,14 +2,30 @@
 
 作者：**HsiupoYeh**
 
-> 本文件是本文件所屬版本的完整技術、建置與版本規範文件；開發風格、Git 同步紀律與從 GitHub 繼續開發的方式見 [`DEVELOPMENT.md`](DEVELOPMENT.md)。
 
-`YehOpenCodeVoice` 是 **OpenCode 用的 Windows 原生語音閘道**（`v20261227b`；圖示 `icon\YehOpenCodeVoice.ico`，安裝程式圖示為 `installer\assets\*.ico`，由 NSIS 建置）。同一個 `YehOpenCodeVoice.exe` 同時提供：
+`YehOpenCodeVoice` 是 **OpenCode 用的 Windows 原生語音閘道**（`v20261230a`；圖示 `icon\YehOpenCodeVoice.ico`，安裝程式圖示為 `installer\assets\*.ico`，由 NSIS 建置）。同一個 `YehOpenCodeVoice.exe` 同時提供以下功能。
+
+## 主程式畫面
+
+![YehOpenCodeVoice 主程式啟動預覽](doc/images/ScreenShot_001.png)
+
+`YehOpenCodeVoice` 啟動後的主程式預覽畫面。
+
+## 功能
+
+- **語音輸入**：在 OpenCode 網頁（手機或電腦瀏覽器）按麥克風直接說，停頓後自動定稿並插入提示詞框；語音在瀏覽器端辨識，音訊不上傳。
+- **繁體中文輸出**：內建 OpenCC 即時簡轉繁，可切換台灣用語、台灣字形、香港或保留原文。
+- **手機配對**：透過 OpenTunnel 公開 HTTPS 網址連線，用一次性 QR Code／連結在手機開啟 OpenCode。
+- **完成通知**：以 Web Push 推播到 iPhone 主畫面 PWA／瀏覽器，任務完成、失敗或需要你回答問題時通知。
+- **Windows 服務與 Tray**：可前景執行，也可啟用 Windows 服務背景常駐，並從 Tray 右鍵選單操作。
+- **驗證碼配對**：未配對裝置可經私人 Discord 頻道收取 6 位數驗證碼完成配對。
+
+### 詳細功能
 
 - 本機反向代理閘道（`127.0.0.1:8099`）：把 OpenCode 的網頁介面帶到 OpenTunnel 公開 HTTPS 網址，並在 HTML 回傳時注入 `voice.js`，不改任何 OpenCode 檔案。
 - OpenCode 語音前端（`/__voice/`）：瀏覽器端以 **sherpa-onnx v2.0.4 單執行緒 WASM（SenseVoice int8 + Silero VAD）** 在 Web Worker 內即時辨識，邊講邊顯示、停頓自動定稿並插入 OpenCode 提示詞框；音訊不上傳。模型由本工具主機提供（可取消），下載與匯入皆以官方大小＋SHA-256 驗證；匯入只接受單一 `.zip`，並可把模型匯出成單一 `.zip` 備份日後匯入。中文輸出預設以內嵌的 **OpenCC（opencc-js 1.4.2）** 在瀏覽器端即時簡轉繁（台灣用語），可於面板切換台灣字形／香港／不轉換；字典已內嵌，不需連外。
 - 完成通知（Web Push 推播）：引擎監聽 OpenCode 共享服務的事件串流（`/api/event` 的 `session.execution.succeeded`／`session.execution.failed`／`form.created`／`permission.asked`），工作完成、執行失敗或需要你回答問題（提問／權限詢問）時由本工具主機以標準 Web Push（VAPID ES256 ＋ RFC 8291 `aes128gcm` 加密）推播到已訂閱的 iPhone 主畫面 PWA／瀏覽器；通知標題一律「OpenCode」，內文分別為「✅ 任務完成」「❌ 執行失敗」「💬 請回答問題」（測試通知與本機通知測試不帶 Emoji，內文為「測試通知」「本機通知測試」）；不需 Firebase 帳號或第三方推播服務，也不需要 OpenCode 的實驗性推播設定，只有已完成配對的瀏覽器才能設定訂閱。頁面正在前景顯示時，主機不對該裝置跳完成通知（也不扣額度）；切到背景、鎖屏或關閉後恢復通知，其他裝置照常收到。每台裝置有可設定的推播額度 N 次（`config.json` 的 `pushQuota`，預設 10 次）：開啟頁面或點開任一則通知即補滿，額度用完後停止自動通知；用完起 12 小時內完全未開啟頁面或點開通知，主機自動移除該裝置訂閱並只保留停用紀錄（不自動重新啟用，需使用者再按「訂閱推播」）。
-- 一次性配對（「配對手機」）：呼叫 OpenCode 共享背景服務的 `POST /api/pair`，產生走 OpenTunnel 公開網址的限時、一次性的 QR Code／連結（`/auth/connect/<code>`），手機掃描或點擊後經 OpenCode 自己的流程換到 session cookie（OpenCode 2.4.x）或瀏覽器儲存的授權 token（OpenCode 2.6.x，之後以 `Authorization: Basic opencode:<token>` 呼叫 API 與本工具的 `/__voice/push/*`、`/__recovery/*`）。
+- 一次性配對（「配對手機」）：呼叫 OpenCode 共享背景服務的 `POST /api/pair`，產生走 OpenTunnel 公開網址的限時、一次性的 QR Code／連結（`/auth/connect/<code>`），手機掃描或點擊後經 OpenCode 自己的流程換到 session cookie（OpenCode 2.4.x）或瀏覽器儲存的授權 token（OpenCode 2.6.x，含 2.6.7；2.7.0 已實測通過，之後以 `Authorization: Basic opencode:<token>` 呼叫 API 與本工具的 `/__voice/push/*`、`/__recovery/*`）。
 - **驗證碼配對**（控制台分頁「主程式 → 驗證碼配對 → 更新紀錄」）：由使用者自行填入私人 Discord 頻道的 Webhook URL（全新安裝欄位空白、總開關預設不勾、狀態「未啟用（尚未設定）」）。當某台裝置尚未登入／配對 OpenCode 時，語音面板會出現「尚未配對」提示與圓圈驚嘆號按鈕；依序完成靜態廣告圖下方的滑桿驗證後按「發送驗證碼」、收取 Discord 私人頻道寄來的 6 位數驗證碼、驗證成功後由主機呼叫 OpenCode `POST /api/pair` 並顯示公開網址的一次性配對連結（可複製或開啟，不自動跳轉）。設定存於獨立的 `config\recovery.json`（只留 `enabled` 與 `webhookUrl`），閘道每次即時讀檔；日誌不記驗證碼、Webhook 或配對連結。
 - Win32 控制台、Tray 圖示與 Windows 服務（`YehOpenCodeVoice`，SCM 管理，LocalSystem）及登入 Tray 排程工作。
 
@@ -21,15 +37,15 @@
 
 | 需求 | 做法 |
 |---|---|
-| 純 Go 原生、可編譯的 EXE | `src/` 以 Go 1.27.4 `windows/amd64` 編譯（`go.mod` 宣告 `go 1.27.3`），附 `vendor/` 可離線建置，輸出 `exe\YehOpenCodeVoice.exe`。 |
+| 純 Go 原生、可編譯的 EXE | `src/` 以 Go 1.27.4 `windows/amd64` 編譯（`go.mod` 宣告 `go 1.27.3`），附 `src\vendor\` 可離線建置，輸出 `exe\YehOpenCodeVoice.exe`。 |
 | 無 cgo／GCC | 全部使用純 Go 套件（含 `github.com/lxn/walk` 的 pure-Go 模式與 `golang.org/x/sys/windows`）。 |
 | GUI + Tray + 服務同一支 EXE | 無參數啟動 GUI；`--service` 由 Windows SCM 以 LocalSystem 啟動引擎；`--tray` 由登入排程工作顯示 Tray；`--install-service`／`--uninstall-service` 由控制台按鈕呼叫。 |
 | 不開子程序、不開黑窗 | 引擎（閘道＋OpenTunnel WebSocket 橋接）、Worker、語音辨識全部在各自程序／瀏覽器內完成；只有「開啟」按鈕呼叫 `rundll32` 開預設瀏覽器、服務管理呼叫 `schtasks` 設定登入 Tray。 |
-| 接 OpenCode 既有共享背景服務 | 不另開第二套、不改 OpenCode 設定。讀取 `%USERPROFILE%\.local\state\opencode\service.json`（URL 與密碼；可用 `opencodeServiceFile` 覆寫）並以 `GET /api/info`（Basic 驗證）驗證；API、SSE、WebSocket 全部反向代理，HTML 回應注入 `voice.js`，JS／WASM／字型等靜態資產保留瀏覽器的 brotli／gzip 壓縮（HTML 以外的路徑不再強制 `Accept-Encoding: identity`）。 |
+| 接 OpenCode 既有共享背景服務 | 不另開第二套、不改 OpenCode 設定。讀取 `%USERPROFILE%\.local\state\opencode\service.json`（URL 與密碼；可用 `opencodeServiceFile` 覆寫）並以 `GET /api/info`（Basic 驗證）驗證；API、SSE、WebSocket 全部反向代理，HTML 回應注入 `voice.js`，JS／WASM／字型等靜態資產保留瀏覽器的 brotli／gzip 壓縮（HTML 以外的路徑不再強制 `Accept-Encoding: identity`）。OpenCode 2.6.x／2.7.0 前端帶版本參數（`?v=<build>`）的 JS／WASM 與 `/snippets/` 模組，由閘道把上游的 `Cache-Control: no-cache` 改寫為 `public, max-age=31536000, immutable`，重開頁面不必再逐一 revalidate 穿過 OpenTunnel；未帶版本參數的字型、manifest、圖示與 API 維持原本 no-cache，不寫入長期快取。 |
 | 不改 OpenCode 檔案 | `voice.js` 僅在代理回傳 `text/html` 時注入；`/__voice/*` 由閘道直接提供，`/__voice/ping` 可健康檢查。 |
 | 不用 App／擴充功能／Tampermonkey、純瀏覽器 | 手機或電腦只要開公開網址即可使用；UI 在 Shadow DOM 內，不干擾 OpenCode 版面。 |
 | 繁體中文輸出 | SenseVoice 中文輸出為簡體；`voice.js` 以內嵌的 opencc-js 1.4.2（`cn2t` bundle，MIT）在瀏覽器端即時轉換，預設「繁體中文（台灣用語，`twp`）」，可選台灣字形（`tw`）、香港（`hk`）或保留原文（`off`）。`opencc-cn2t.js` 由閘道 `/__voice/opencc-cn2t.js` 提供並由 Service Worker 快取，離線可用、不經外部 CDN。 |
-| 邊講邊出字、停頓定稿 | Silero VAD 端點偵測 + SenseVoice 串流；partial 即時顯示於面板與字幕，final 以 `execCommand('insertText')` 插入 OpenCode 2.4.2 的 contenteditable composer（`div[data-component="composer-editor"][contenteditable="true"]`），並保留舊版 textarea／mirror 後備；OpenCode 2.6.x 的 Rune canvas 介面則透過其無障礙層（`[data-rune-a11y] #composer [role="textbox"]`）點擊提示詞框，讓 OpenCode 聚焦其隱藏 `textarea` 後沿用同一套 textarea 插入／選取／送出邏輯（送出以 Enter 觸發）；插入後狀態更新、送出按鈕啟用。 |
+| 邊講邊出字、停頓定稿 | Silero VAD 端點偵測 + SenseVoice 串流；partial 即時顯示於面板與字幕，final 以 `execCommand('insertText')` 插入 OpenCode 2.4.2 的 contenteditable composer（`div[data-component="composer-editor"][contenteditable="true"]`），並保留舊版 textarea／mirror 後備；OpenCode 2.6.x（含 2.6.7、2.7.0 實測）的 Rune canvas 介面則透過其無障礙層（`[data-rune-a11y] #composer [role="textbox"]`）點擊提示詞框，讓 OpenCode 聚焦其隱藏 `textarea` 後沿用同一套 textarea 插入／選取／送出邏輯（送出以 Enter 觸發）；插入後狀態更新、送出按鈕啟用。 |
 | 模型只下載一次、重開免下載 | 6 個 sherpa 檔案由主機 `models\sherpa\` 經 `/__voice/sherpa/<name>` 提供；瀏覽器用 Cache Storage `yeh-opencode-voice-sherpa-v1` 快取，第二次起直接由快取進 Worker（`Blob URL + importScripts`），不再發出大檔網路請求。 |
 | 首次使用不自動下載 | 開啟面板只檢查快取／主機是否可用，狀態為 `cached`／`idle`；按下「下載語音模型」或「匯入本機模型檔」才會傳輸 256 MB 模型。 |
 | iPhone 可匯入本機模型 | 面板「匯入模型檔」只接受單一 `.zip`（由面板「匯出模型（.zip）」或舊網址匯出，經 iPhone「檔案」選取），驗證後寫入同一個 Cache Storage；不可匯入 6 個原始檔，缺檔仍可向主機補齊。 |
@@ -74,7 +90,7 @@ YehOpenCodeVoice 引擎（YehOpenCodeVoice.exe --service 或前景）
 
 ## 安裝與第一次使用
 
-1. 執行 `YehOpenCodeVoice-Setup-v20261227b.exe`，UAC 提示按**是**。
+1. 執行 `YehOpenCodeVoice-Setup-v20261230a.exe`，UAC 提示按**是**。
 2. 安裝頁只有：安裝位置（固定 `C:\YehOpenCodeVoice`，不可編輯）、「建立桌面捷徑」核取方塊（預設勾選）。按「安裝」等待解壓（安裝包約 152 MB，含 256 MB 的 WASM 模型，解壓需要一些時間），完成頁按「完成」。
 3. 安裝後**不會**自動開啟程式、**不會**自動啟用或啟動服務。從桌面或開始選單開啟 `YehOpenCodeVoice`，UAC 按**是**。
 4. 確認電腦上的 **OpenCode 桌面版正在執行**（共享背景服務已啟動；控制台會顯示「OpenCode：已連線 …」與版本）。若未連線，先開啟 OpenCode 桌面版再按「啟動」。
@@ -104,7 +120,7 @@ YehOpenCodeVoice 引擎（YehOpenCodeVoice.exe --service 或前景）
 | `config\` | 設定資料夾；第一次啟動後產生 `config.json`。啟用「驗證碼配對」後另有 `recovery.json`（預設不存在）。 |
 | `data\opentunnel\` | tunnel 身分、金鑰與憑證等資料（`default\`）。 |
 | `data\push\` | 推播通知用：`vapid.json`（自動產生的 VAPID 金鑰，0600）、`subscriptions.json`（已訂閱裝置的推播訂閱與各裝置已用額度，0600；不存在的話代表目前沒有裝置訂閱）與 `disabled.json`（因額度用完 12 小時未補回而自動停用的紀錄：endpoint 雜湊、末碼、原因 `quota_expired` 與時間，不含完整 endpoint；最多 200 筆、保留約 30 天）。刪除後下次啟動會重新產生金鑰，舊訂閱需在手機上重新按「訂閱推播」。 |
-| `logs\` | 執行日誌 `voice.log`（超過 5 MiB 輪替為 `voice.log.old`）。 |
+| `logs\` | 執行日誌，按日分檔 `voice-YYYY-MM-DD.log`（每天一個檔；每次寫入時清除超過 7 天的日期檔，含今天共保留 7 天）。 |
 | `url.txt` | 目前（或最後一次）的公開網址。 |
 | `pair-url.txt` | 最近一次以 `--pair` 產生的配對連結。 |
 
@@ -119,16 +135,15 @@ YehOpenCodeVoice 引擎（YehOpenCodeVoice.exe --service 或前景）
 | **啟用服務** | 把引擎註冊成自動啟動的 Windows 服務（LocalSystem、`--service`）並立刻啟動，同時建立目前使用者的登入 Tray 排程（`YehOpenCodeVoice-Tray`）。 |
 | **停用服務** | 停止並移除 Windows 服務與登入 Tray 排程；tunnel 身分、設定與日誌保留。 |
 | **複製／開啟** | 複製公開 URL／用預設瀏覽器開啟；尚無公開 URL 時顯示提示。 |
-| **公開 URL** | 顯示 `url.txt` 的內容（由引擎在隧道建立後同步寫入）。 |
-| **語音模型** | 顯示 `models\sherpa` 是否就緒或缺少哪些檔案。 |
-| **日誌** | 即時顯示 `logs\voice.log`（UI 保留最近 2,000 行，自動捲到底；檔案日誌仍為 5 MiB 輪替）。 |
+| **日誌** | 即時顯示開啟控制台後新寫入的訊息（最多 2,000 行，自動捲到底；不載入開啟前的舊紀錄，跨日自動切換到新的當日檔）。 |
+| **開啟日誌資料夾** | 以檔案總管開啟 `logs\` 資料夾，自行查看完整歷史（當日與前 6 天的 `voice-YYYY-MM-DD.log`）。 |
 | **公開 URL** | 顯示 `url.txt` 的內容（由引擎在隧道建立後同步寫入）；其下方 Route 行動態顯示目前 route、閘道與 OpenCode 位址（`Route：yeh-voice（公開URL如上方）→ 本機閘道 127.0.0.1:8099 → OpenCode 127.0.0.1:<連接埠>`，未連線時為 `OpenCode（未連線）`），OpenCode 重開換埠會自動更新。 |
 | **語音模型** | 顯示 `models\sherpa` 是否就緒；缺少檔案時只提示缺少的檔案名稱與「請重新安裝本程式」。 |
 | **說明 → 關於我** | 只顯示 `YehOpenCodeVoice`、版本與作者 `HsiupoYeh` 三行（不顯示 Route 鏈或安裝路徑）。 |
 
 系統匣圖示：左鍵或右鍵選單可「開啟控制台／配對手機／啟動／停止／結束」。Tray 圖示只在服務啟用時出現；若服務已停用或移除，`--tray` 會直接結束並清掉殘留排程。
 
-視窗行為：右上角 **X** 與「縮到 Tray」按鈕都會把控制台縮到系統匣（通道不中斷）；**最小化**按鈕則是一般縮到工作列（不隱藏到 Tray）；只有 Tray 圖示右鍵選單的「結束」才會真正結束前景程式（已啟用的 Windows 服務照常運作）。重複雙擊程式（即使控制台藏在 Tray、已最小化、正在開啟配對視窗、剛啟動中，或系統恰有同名檔案總管視窗）會透過具名管道叫回既有控制台並帶到前景；`--tray` 重複啟動時不搶前景。
+視窗行為：右上角 **X** 與「縮到 Tray」按鈕都會把控制台縮到系統匣（通道不中斷）；**最小化**按鈕則是一般縮到工作列（不隱藏到 Tray）；只有 Tray 圖示右鍵選單的「結束」才會真正結束前景程式，結束後行程會完全退出（已啟用的 Windows 服務照常運作）。重複雙擊程式（即使控制台藏在 Tray、已最小化、正在開啟配對視窗、剛啟動中，或系統恰有同名檔案總管視窗）會透過具名管道叫回既有控制台並帶到前景；`--tray` 重複啟動時不搶前景。
 
 ### 前景模式與服務模式
 
@@ -314,7 +329,7 @@ YehOpenCodeVoice 引擎（YehOpenCodeVoice.exe --service 或前景）
 
 ### 推播紀錄（除錯用）
 
-`logs\voice.log` 的推播紀錄只用於除錯（誰新增或移除訂閱、是否送出、手機是否回報），不改變行為、不另開檔案、不加 log level：
+`logs\voice-YYYY-MM-DD.log` 的推播紀錄只用於除錯（誰新增或移除訂閱、是否送出、手機是否回報），不改變行為、不另開檔案、不加 log level：
 
 - **新增／更新訂閱**：每次 `POST /__voice/push/subscribe` 記一行，包含「新增」或「更新」、endpoint 末碼、目前訂閱總數、「公開網址=有｜無」、「回報金鑰=新配｜沿用」。
 - **取消訂閱**：`POST /__voice/push/unsubscribe` 成功移除，或主機清單本來就沒有這筆，都會各記一行：endpoint 末碼、剩餘台數、UA 尾（末 48 字元）、`Origin`／`Referer` 有無。
@@ -323,7 +338,7 @@ YehOpenCodeVoice 引擎（YehOpenCodeVoice.exe --service 或前景）
 - **額度變化（狀態有變才寫）**：自動通知用到最後一次（額度用完，之後停止自動通知）記一行（endpoint 末碼、已用／額度次數）；頁面在線心跳或點開通知真的把已用額度補回時記一行（先前已用次數），額度本來就滿或已滿意的重複心跳不記；額度用完後 12 小時未補回、主機自動停用並移除訂閱時記一行（endpoint 末碼、剩餘台數）；有效訂閱因瀏覽器輪替移轉到新 endpoint（額度沿用）記一行（舊／新末碼、剩餘／額度、台數）；已停用訂閱嘗試輪替而不自動恢復也記一行（舊／新末碼）。正常狀態查詢 `POST /__voice/push/state`、未補滿的心跳與輪詢都不記。
 - **送出與 Apple 回應**：沿用既有的成功／失敗與 `apns-id`、格式（declarative／classic）紀錄。
 - **不記**：正常的 `GET /__voice/push/status` 輪詢、`ping` 等一般請求，也**不記完整 endpoint**（只記末碼，避免 capability URL 外洩）。
-- **容量與回溯**：`voice.log` 超過 5 MiB 時，下一筆寫入前會把舊檔改名為 `voice.log.old` 並開新檔，日誌最多約 10 MiB；可回溯的紀錄有限，但平常每次操作只多一行，預期足夠除錯。沒有手動清除按鈕，也不按天數刪除（除非另行要求）。
+- **容量與回溯**：日誌按日分檔為 `voice-YYYY-MM-DD.log`，每次寫入時檢查並刪除早於「今天往前 6 天」的日期檔（含今天共保留 7 天）。完整歷史請自行開啟 `logs\` 資料夾查看；沒有手動清除按鈕。
 
 ---
 
@@ -348,7 +363,7 @@ YehOpenCodeVoice 引擎（YehOpenCodeVoice.exe --service 或前景）
 | `target` | 保留欄位；引擎啟動時會以 `gateway` 為準，並把實際監聽位址交給 OpenTunnel 客戶端。 |
 | `gateway` | 本機閘道監聽位址，預設 `127.0.0.1:8099`（與 `YehOpenTunnelClient` 的預設 target `127.0.0.1:80` 不同）；被其他程式占用時可改成其他埠（例如 `127.0.0.1:8100`），改完重新啟動。 |
 | `apiBase` | OpenTunnel API 來源，預設 `https://opentunnel.xyz`。 |
-| `pushQuota` | 每台已訂閱裝置的自動推播額度 N 次；正整數，合理範圍 `1`～`100`，省略時預設 `10`。引擎啟動時只讀一次，改完要重新啟動通道才生效。`0`、負數、非整數、大於 `100`、字串、`null`、布林等不合法值不會讓啟動失敗，而是改用 `10` 並在 `voice.log` 記一次提醒。12 小時的自動退訂期限固定不可設定。下調 N 使某裝置已用次數達新上限時，啟動即視為剛用完並從啟動起算 12 小時；上調 N 使已用次數低於新 N 時清除用完時間。 |
+| `pushQuota` | 每台已訂閱裝置的自動推播額度 N 次；正整數，合理範圍 `1`～`100`，省略時預設 `10`。引擎啟動時只讀一次，改完要重新啟動通道才生效。`0`、負數、非整數、大於 `100`、字串、`null`、布林等不合法值不會讓啟動失敗，而是改用 `10` 並在 `logs\voice-YYYY-MM-DD.log` 記一次提醒。12 小時的自動退訂期限固定不可設定。下調 N 使某裝置已用次數達新上限時，啟動即視為剛用完並從啟動起算 12 小時；上調 N 使已用次數低於新 N 時清除用完時間。 |
 | `opencodeUrl` | 選填；覆寫 OpenCode 服務 URL（密碼仍讀 `service.json`）。通常不需要。 |
 | `opencodeServiceFile` | 選填；OpenCode `service.json` 路徑，預設 `%USERPROFILE%\.local\state\opencode\service.json`。 |
 
@@ -377,8 +392,8 @@ YehOpenCodeVoice 引擎（YehOpenCodeVoice.exe --service 或前景）
 | `YehOpenCodeVoice.exe --tray` | 只顯示 Tray 圖示（登入排程使用）；服務未啟用時直接結束。 |
 | `YehOpenCodeVoice.exe --pair` | 在前景印出目前公開網址的一次性配對連結與終端 QR，並寫入 `<root>\pair-url.txt`（需通道已在執行且有 `url.txt`）。 |
 | `YehOpenCodeVoice.exe --download-models [--force]` | **開發者手動復原工具（不屬於建置流程）**：從官方 GitHub release 下載 sherpa-onnx v2.0.4 WASM 模型包（約 159 MB 壓縮）並只解壓 6 個所需檔案到 `<root>\models\sherpa`；已完整時不重下，`--force` 強制重新下載。純 Go 標準庫實作（bzip2＋tar）。`build.bat` 不會呼叫此選項，只在建置前檢查六個模型檔是否存在且大小達門檻。一般使用者不需執行；安裝包已內含模型，缺模型時請重新安裝本程式。 |
-| `YehOpenCodeVoice.exe --run` | 前景引擎模式（等同控制台「啟動」的前景引擎，不經 GUI；無主控台輸出，日誌寫入 `logs\voice.log`，測試／除錯用）。 |
-| `YehOpenCodeVoice-Setup-v20261227b.exe /S` | 靜默安裝（預設值同上；目標資料夾不空白、有舊版記錄／服務／執行中程式時中止，離開碼 `2`）。 |
+| `YehOpenCodeVoice.exe --run` | 前景引擎模式（等同控制台「啟動」的前景引擎，不經 GUI；無主控台輸出，日誌寫入當日的 `logs\voice-YYYY-MM-DD.log`，測試／除錯用）。 |
+| `YehOpenCodeVoice-Setup-v20261230a.exe /S` | 靜默安裝（預設值同上；目標資料夾不空白、有舊版記錄／服務／執行中程式時中止，離開碼 `2`）。 |
 | `"C:\YehOpenCodeVoice\Uninstall.exe" /S` | 靜默解除安裝（同樣刪除整個安裝資料夾）。 |
 
 安裝位置固定為 `C:\YehOpenCodeVoice`，安裝程式不提供變更位置，`/D=路徑` 無效。
@@ -387,16 +402,18 @@ YehOpenCodeVoice 引擎（YehOpenCodeVoice.exe --service 或前景）
 
 ## 目錄結構與備份規範
 
-專案根目錄 `YehOpenCodeVoice\` 的結構如下：
+專案根目錄 `YehOpenCodeVoice\` 的結構如下（本文件所屬版本 `v20261230a` 發布後）：
 
 ```text
 YehOpenCodeVoice\
 ├─ README.md                # 入口導覽：先看資料夾架構與各入口位置
-├─ v20261227b\              # 本文件所屬版本：所有修改、建置、文件更新與驗證都在本資料夾內完成
+├─ v20261230a\              # 本文件所屬版本：所有修改、建置、文件更新與驗證都在本資料夾內完成
 ├─ backup\
 │  ├─ v20261227a\           # 未壓縮舊版（1/3）
+│  ├─ v20261227b\           # 未壓縮舊版（2/3）
 │  ├─ v20261227a.zip        # v20261227a\ 的重點備份
-│  ├─ v20261227b.zip        # 發布後由 v20261227b\ 壓縮出的重點備份
+│  ├─ v20261227b.zip        # v20261227b\ 的重點備份
+│  ├─ v20261230a.zip        # 發布後由 v20261230a\ 壓縮出的重點備份
 │  └─ MANIFEST.sha256       # 備份內容的 SHA-256 清單
 ├─ GitHubRepo\              # 保留在外層工作區的資料夾
 │  └─ YehOpenCodeVoice\     # 平常可空白或只留 DEVELOPMENT.md，代表處理完了
@@ -407,84 +424,59 @@ YehOpenCodeVoice\
 規範：
 
 1. 根目錄 `README.md` 是入口導覽，說明目前版本與資料夾架構；每次改版時同步更新。它位於版本資料夾之外，不納入 `backup\<版本>.zip`，也不列入 `backup\MANIFEST.sha256`。版本資料夾內的 `DEVELOPMENT.md` 屬於版本文件，會納入版本 zip 與 `MANIFEST.sha256`，並於穩定時同步到暫存 clone 與平常保留的那份。
-2. 所有開發、建置、文件更新與驗證都在本文件所屬版本資料夾（`v20261227b\`）內完成。同版小修可在同資料夾持續進行；對外功能或版本組成變更時才開新版本並執行完整封存。
+2. 所有開發、建置、文件更新與驗證都在本文件所屬版本資料夾（`v20261230a\`）內完成。同版小修可在同資料夾持續進行；對外功能或版本組成變更時才開新版本並執行完整封存。
 3. 發布完成後，把版本資料夾內排除 `exe\` 與 `models\` 的重點內容壓縮成 `backup\<版本>.zip`：包含原始碼、`src\vendor\`、`build.bat`、`README.md`、`DEVELOPMENT.md`、`doc\`、`licenses\`、`installer\`、`icon\`；排除執行檔、安裝程式與模型，以縮小備份體積。完整含 EXE、Setup 與模型的內容留在根目錄的版本資料夾，下次改版時整包搬入 `backup\`。
 4. 每次發布後更新 `backup\MANIFEST.sha256`，記錄 `backup\` 內所有備份檔案的 SHA-256，供日後核對。
 5. 下次改版時，複製目前的版本資料夾成新版本資料夾進行修改，舊版本完整資料夾整包搬進 `backup\`。
 6. `backup\` 最多保留最近 3 個未壓縮的版本資料夾，超過時移除最舊的未壓縮版本資料夾；各版本的 `.zip` 備份與 `MANIFEST.sha256` 保留。
 7. `study\` 是素材，非必要存在，也不是版本結構或備份的一部分；發布完成後可刪除。
-8. **過去快照不回頭修改**：`backup\` 內既有的舊版資料夾與舊版 zip 一經封存即為唯讀歷史快照，不因後續文件修正、規範調整、口徑統一或程式修改而回頭改寫；新規則只套用到本文件所屬版本與後續版本。`v20261227a` 保留現況，`backup\v20261227a\` 與 `backup\v20261227a.zip` 不變動。
+8. **過去快照不回頭修改**：`backup\` 內既有的舊版資料夾與舊版 zip 一經封存即為唯讀歷史快照，不因後續文件修正、規範調整、口徑統一或程式修改而回頭改寫；新規則只套用到本文件所屬版本與後續版本。`v20261227a` 保留現況，`backup\v20261227a\` 與 `backup\v20261227a.zip` 不變動；`backup\v20261227b\` 與 `backup\v20261227b.zip` 封存後同樣不回頭修改。
 9. `GitHubRepo\` 資料夾一直保留；`GitHubRepo\YehOpenCodeVoice\` 平常可空白或只留 `DEVELOPMENT.md`，代表處理完了，沒有 `.git\` 或原始碼。需要同步時才把 repo clone 進去（若還留著 `DEVELOPMENT.md`，先移開或另用暫存位置），拉下來或推上去的 clone 檔案只是暫時的。commit、tag 與 push 都成功並確認 GitHub 已收到後，清空 clone 內容（包含 `.git\`），回到空白或只放回 `DEVELOPMENT.md`；只 commit 尚未 push 時不可清空，否則 commit 與 tag 會隨著本機 `.git\` 消失。GitHub 上的 repo 才是穩定版歷史與 tag 的保存處。
 
 ### 發布循環範例
 
-**第一次發布：`v20261227a` 完成**
+**第一個 GitHub 發布：`v20261227b`（GitHub 首個穩定 tag）**
+
+`v20261227a` 是本機舊制封存，只留在 `backup\`，不上 GitHub、沒有 tag 或 Release；GitHub 上的歷史與 Release 從 `v20261227b` 開始：
 
 ```text
 YehOpenCodeVoice\
 ├─ README.md                # 入口導覽（目前版本指標）
-├─ v20261227a\              # 目前版本，所有工作都在此
+├─ v20261227b\              # 目前版本，所有工作都在此
 ├─ backup\
-│  ├─ v20261227a.zip        # 由 v20261227a\ 壓縮的重點內容
+│  ├─ v20261227a\           # 未壓縮舊版（1/3）
+│  ├─ v20261227a.zip
+│  ├─ v20261227b.zip        # 由 v20261227b\ 壓縮的重點內容
 │  └─ MANIFEST.sha256
+├─ GitHubRepo\              # 保留；平常空白或只留 DEVELOPMENT.md
 └─ study\                   # 素材，非必要存在
 ```
 
-**第二次發布：改版為 `v20261228a`**
+**目前發布：改版為 `v20261230a`（未壓縮舊版 2/3）**
 
 1. 更新根目錄 `README.md` 的目前版本與目錄結構。
-2. 複製 `v20261227a\` 成 `v20261228a\`，在 `v20261228a\` 內開發。
-3. 舊的 `v20261227a\` 整包搬到 `backup\v20261227a\`。
-4. 發布後把 `v20261228a\` 的重點內容壓縮成 `backup\v20261228a.zip`，更新 `MANIFEST.sha256`。
-
-```text
-YehOpenCodeVoice\
-├─ README.md                # 入口導覽（目前版本指標）
-├─ v20261228a\              # 目前版本
-├─ backup\
-│  ├─ v20261227a\           # 未壓縮舊版（1/3）
-│  ├─ v20261227a.zip
-│  ├─ v20261228a.zip
-│  └─ MANIFEST.sha256
-└─ study\                   # 可刪除
-```
-
-**第三次發布：改版為 `v20261229a`**
-
-```text
-YehOpenCodeVoice\
-├─ README.md                # 入口導覽（目前版本指標）
-├─ v20261229a\              # 目前版本
-├─ backup\
-│  ├─ v20261227a\           # 未壓縮舊版（1/3）
-│  ├─ v20261228a\           # 未壓縮舊版（2/3）
-│  ├─ v20261227a.zip
-│  ├─ v20261228a.zip
-│  ├─ v20261229a.zip
-│  └─ MANIFEST.sha256
-```
-
-**第四次發布：改版為 `v20261230a`（觸發 3 版上限）**
-
-1. `v20261229a\` 搬到 `backup\`，此時 `backup\` 內有 4 個未壓縮版本資料夾。
-2. 移除最舊的未壓縮 `backup\v20261227a\`；它的 `v20261227a.zip` 仍保留。
-3. 發布後壓縮 `backup\v20261230a.zip` 並更新 `MANIFEST.sha256`。
+2. 複製 `v20261227b\` 成 `v20261230a\`，在 `v20261230a\` 內開發。
+3. 穩定後把舊的 `v20261227b\` 整包搬到 `backup\v20261227b\`（未壓縮舊版 2/3）。
+4. 發布後把 `v20261230a\` 的重點內容壓縮成 `backup\v20261230a.zip`，更新 `MANIFEST.sha256`。
 
 ```text
 YehOpenCodeVoice\
 ├─ README.md                # 入口導覽（目前版本指標）
 ├─ v20261230a\              # 目前版本
 ├─ backup\
-│  ├─ v20261228a\           # 未壓縮舊版（1/3）
-│  ├─ v20261229a\           # 未壓縮舊版（2/3）
-│  ├─ v20261227a.zip        # 舊 zip 仍保留
-│  ├─ v20261228a.zip
-│  ├─ v20261229a.zip
+│  ├─ v20261227a\           # 未壓縮舊版（1/3）
+│  ├─ v20261227b\           # 未壓縮舊版（2/3）
+│  ├─ v20261227a.zip
+│  ├─ v20261227b.zip
 │  ├─ v20261230a.zip
 │  └─ MANIFEST.sha256
+├─ GitHubRepo\
+└─ study\                   # 可刪除
 ```
 
-`backup\v20261230a\` 會在第五次改版（`v20261231a`）時才從根目錄搬入；因此第四次發布當下 `backup\` 內只有 `v20261228a\` 與 `v20261229a\` 兩個未壓縮版本資料夾，根目錄則有目前的 `v20261230a\`。
+**下一個發布（達到 3 版上限）**
+
+`backup\` 目前有 2 個未壓縮版本資料夾。下一次改版（例如 `v20261231a`）把目前的 `v20261230a\` 搬入 `backup\` 後會成為 3/3，仍不需移除任何未壓縮舊版；再下一次改版才會超過上限，移除最舊的未壓縮 `backup\v20261227a\`，但 `v20261227a.zip` 仍保留，`MANIFEST.sha256` 再更新。之後每次改版依此類推：保留最近 3 個未壓縮版本資料夾，各版本的 `.zip` 備份都保留。
 
 ---
 
@@ -493,9 +485,9 @@ YehOpenCodeVoice\
 本專案預期就是公開，並把「穩定才同步、Release 只放 Setup」的紀律公開分享給所有訪客與貢獻者，不需要保密。
 
 - **只同步穩定版**：`main` 只放已同步的穩定版本（release commit 與同名 tag）；WIP、實驗版與被淘汰版本留在本機版本資料夾與 `backup\`，不進公開歷史。`v20261227a` 是本機舊制封存，不上 GitHub、無 tag／Release；GitHub 首個穩定 tag 為 `v20261227b`。
-- **穩定版對穩定版**：每個 release commit 與上一個穩定 tag 之間的 diff，就是該次穩定版週期的完整變更，等於一次乾淨的 release PR；訪客比較兩個 tag（例如 `v20261227b...v20261228a`）就能看到「這一版改了什麼」。
+- **穩定版對穩定版**：每個 release commit 與上一個穩定 tag 之間的 diff，就是該次穩定版週期的完整變更，等於一次乾淨的 release PR；訪客比較兩個 tag（例如 `v20261227b...v20261230a`）就能看到「這一版改了什麼」。
 - **公開不可收回**：clone、fork、鏡像、下載、轉傳與快取都無法收回；之後刪除 Release 或下架只能阻止新的存取。若不小心公開敏感內容，必須更換或撤銷憑證、修正並重新發布。穩定不等於安全，push 前仍須完成「部署前檢查」的秘密與版本檢查。
-- **Release 只提供 Setup**：自 `v20261227b` 起，每個穩定 tag 建立一個 GitHub Release，只上傳 `exe\YehOpenCodeVoice-Setup-v<版本>.exe`（本文件所屬版本為 `YehOpenCodeVoice-Setup-v20261227b.exe`），並在 Release 說明列出主要變更、升級注意事項與 SHA-256。`YehOpenCodeVoice.exe`、`YehOpenCodeVoice-dev.exe`、`backup\*.zip`、`backup\MANIFEST.sha256`、`models\` 都不上傳 Release，也不進 Git；GitHub 依 tag 自動產生的 Source code zip／tar.gz 不算上傳安裝檔。
+- **Release 只提供 Setup**：自 `v20261227b` 起，每個穩定 tag 建立一個 GitHub Release，只上傳 `exe\YehOpenCodeVoice-Setup-v<版本>.exe`（本文件所屬版本為 `YehOpenCodeVoice-Setup-v20261230a.exe`），並在 Release 說明列出主要變更、升級注意事項與 SHA-256。`YehOpenCodeVoice.exe`、`backup\*.zip`、`backup\MANIFEST.sha256`、`models\` 都不上傳 Release，也不進 Git；`build-dev.bat` 產生的 `YehOpenCodeVoice-dev.exe` 只是暫時開發測試產物，用完即刪除，不留在版本資料夾。GitHub 依 tag 自動產生的 Source code zip／tar.gz 不算上傳安裝檔。
 
 ### 兩種分享方式
 
@@ -508,19 +500,17 @@ YehOpenCodeVoice\
 
 - **GitHub 公開路線**：適合訪客、貢獻者與一般使用者；提供版本控制、diff、tag、公開下載與穩定版異地備份，但不是本機完整資料夾的鏡像。
 - **整包 zip 路線**：適合一次把完整工作現場交給別人、移到另一台電腦或離線保存；接收者不必另外準備模型，但整包較大且含舊版，舊版可能有已知問題，請以目前版本為準。
-- 若只要分享目前版本，可只包外層 `README.md` 與 `v20261227b\`（已含 `DEVELOPMENT.md`）；要完整封存才把 `backup\` 一起包入，並在檔名標明 `full` 或 `with-backup`，例如 `YehOpenCodeVoice-v20261227b-full.zip`。
+- 若只要分享目前版本，可只包外層 `README.md` 與 `v20261230a\`（已含 `DEVELOPMENT.md`）；要完整封存才把 `backup\` 一起包入，並在檔名標明 `full` 或 `with-backup`，例如 `YehOpenCodeVoice-v20261230a-full.zip`。
 - 壓縮前必須確認沒有混入 `config\`、`data\`、`logs\`、`url.txt`、`recovery.json`、真實 Webhook、憑證、私鑰、暫存檔或個人資料；若 `GitHubRepo\YehOpenCodeVoice\` 暫時有 clone（含 `.git\`），先清空，不要包入暫存 clone。
 - 整包 zip 屬於本機／離線分享，不上傳到 Release（目前 Release 只放 Setup），也不 commit 進 repo；可另附整包 ZIP 的 SHA-256，方便接收者核對。
 
 ---
 ## 原始碼結構（版本資料夾內容）
 
-以下為本文件所屬版本資料夾 `v20261227b\` 的內容：
-
-
+以下為本文件所屬版本資料夾 `v20261230a\` 的內容：
 
 ```
-v20261227b\
+v20261230a\
 ├─ build.bat                              # 檢查 models\sherpa 六檔存在且大小達門檻（不下載，失敗即中止）→ rsrc.syso → go test → tidy/vendor → 編譯 exe → NSIS 安裝檔
 ├─ README.md                              # 本文件（開發者說明）
 ├─ DEVELOPMENT.md                         # 開發風格、同步紀律與 clone 後繼續開發指南
@@ -529,7 +519,7 @@ v20261227b\
 ├─ icon\YehOpenCodeVoice.ico              # EXE／控制台／Tray 圖示
 ├─ exe\
 │  ├─ YehOpenCodeVoice.exe                # 最終建置產物（單一 exe，含圖示、manifest 與語音前端）
-│  └─ YehOpenCodeVoice-Setup-v20261227b.exe  # NSIS 安裝程式（含 models\sherpa、ads 預設廣告圖與 licenses）
+│  └─ YehOpenCodeVoice-Setup-v20261230a.exe  # NSIS 安裝程式（含 models\sherpa、ads 預設廣告圖與 licenses）
 ├─ installer\
 │  ├─ YehOpenCodeVoice.nsi                # NSIS 腳本（UTF-8 **含 BOM**）
 │  ├─ assets\{setup.ico,uninstall.ico}    # 安裝／解除安裝程式圖示
@@ -544,11 +534,11 @@ v20261227b\
    ├─ rsrc.syso                           # rsrc.exe 由圖示＋main.manifest 產生（由 build.bat 重建）
    ├─ go.mod / go.sum / vendor\           # 模組與離線建置用相依
    └─ internal\
-      ├─ app\gui.go, pairdialog.go, singleinstance.go, windowfit.go, recoverytab.go
-      │                                   # 控制台、Tray、服務按鈕、配對 QR 對話框、驗證碼配對分頁、關於我；具名管道單一實例；版面以 96 DPI 邏輯單位設計（主視窗 880×600）
+      ├─ app\gui.go, pairdialog.go, singleinstance.go, singleinstance_test.go, windowfit.go, recoverytab.go
+      │                                   # 控制台、Tray、服務按鈕、配對 QR 對話框、驗證碼配對分頁、關於我；具名管道單一實例與關閉測試；版面以 96 DPI 邏輯單位設計（主視窗 880×600）
       ├─ engine\engine.go                 # 引擎：驗證 OpenCode、開閘道、跑 OpenTunnel runner、寫 url.txt、注入驗證碼配對服務
       ├─ gateway\server.go, proxy.go, inject.go, proxylistener.go, gateway_test.go, recovery_route_test.go
-      │                                   # 本機閘道路由、HTML 注入（帶前端內容指紋）、反向代理（gzip／SSE／WebSocket）、/__voice/*（ETag／304、/__voice/version）、/__recovery/*、推播路由、PROXY protocol v1 listener、單元測試
+      │                                   # 本機閘道路由、HTML 注入（帶前端內容指紋）、反向代理（gzip／SSE／WebSocket；帶 ?v= 的靜態資產與 /snippets/ 改寫為長期 immutable 快取）、/__voice/*（ETag／304、/__voice/version）、/__recovery/*、推播路由、PROXY protocol v1 listener、單元測試
       ├─ recovery\settings.go, ads.go, service.go, service_test.go
       │                                   # 驗證碼配對：recovery.json 原子存取（只留 enabled／webhookUrl）、四張固定廣告圖讀取與 PNG 驗證、/__recovery/status|challenge|slider|send|verify|ad、滑桿 challenge 與一次性寄碼 token、主機全域 60 秒冷卻、Discord 發送、OpenCode 配對回呼、單元測試
       ├─ opencode\opencode.go, pair.go, events.go
@@ -577,7 +567,7 @@ v20261227b\
 需求：Go 1.27.3 以上（實測 1.27.4）在 `C:\Program Files\Go\bin\go.exe`（或 PATH）；`rsrc.exe`（`go install github.com/akavel/rsrc@v0.10.2`，build.bat 找不到會自動安裝）；NSIS 3.13 的 `makensis.exe` 在 `C:\Program Files (x86)\NSIS\`（沒有時只建置 exe、跳過安裝程式）。
 
 ```bat
-cd /d C:\Users\USER\Desktop\語音輸入\YehOpenCodeVoice\v20261227b
+cd /d C:\Users\USER\Desktop\YehOpenCodeVoice\v20261230a
 build.bat
 ```
 
@@ -588,7 +578,7 @@ build.bat
 3. `go test ./internal/...`（失敗即中止）。
 4. `go mod tidy`、`go mod vendor`（之後用 `-mod=vendor` 離線編譯）。
 5. `go build -mod=vendor -trimpath -ldflags="-H=windowsgui -s -w" -o exe\YehOpenCodeVoice.exe .`。
-6. `makensis /V2 installer\YehOpenCodeVoice.nsi` 產生 `exe\YehOpenCodeVoice-Setup-v20261227b.exe`（SOLID LZMA 打包 256 MB 模型，需數分鐘）。
+6. `makensis /V2 installer\YehOpenCodeVoice.nsi` 產生 `exe\YehOpenCodeVoice-Setup-v20261230a.exe`（SOLID LZMA 打包 256 MB 模型，需數分鐘）。
 
 注意：
 
@@ -599,12 +589,12 @@ build.bat
 ### 測試
 
 ```bat
-cd /d C:\Users\USER\Desktop\語音輸入\YehOpenCodeVoice\v20261227b\src
+cd /d C:\Users\USER\Desktop\YehOpenCodeVoice\v20261230a\src
 go vet ./...
 go test ./internal/...
 ```
 
-- `internal/gateway` 測試：HTML 注入（含 gzip）與帶內容指紋的 script 標籤、非 HTML／API／配對 redirect 不變、voice 資源與 Content-Type／ETag／`If-None-Match` 304／`Cache-Control`、`/__voice/version`、CSP 放寬、`/__recovery/` 路由與 `no-store`、PROXY protocol v1 listener 真實 IP 等。
+- `internal/gateway` 測試：HTML 注入（含 gzip）與帶內容指紋的 script 標籤、非 HTML／API／配對 redirect 不變、voice 資源與 Content-Type／ETag／`If-None-Match` 304／`Cache-Control`、`/__voice/version`、CSP 放寬、`/__recovery/` 路由與 `no-store`、帶 `?v=` 的 JS／WASM 與 `/snippets/` 改寫為 `public, max-age=31536000, immutable`（未帶版本的字型／manifest／圖示、API、非 GET、非 200 維持原 no-cache）、PROXY protocol v1 listener 真實 IP 等。
 - `internal/recovery` 測試：Webhook 格式、設定狀態與舊欄位忽略＋重存消失、四張固定廣告圖讀取與 PNG 驗證、滑桿成功／失敗與目標重新隨機、一次性寄碼權杖與 2 分鐘過期、主機全域 60 秒冷卻（跨 IP、失敗計入、舊限流已移除）、6 位數驗證碼流程與嘗試次數／過期／重發失效、配對連結 QR Code（1024×1024 inline PNG data URL，可下載原圖）、Discord 與配對失敗訊息及日誌不洩密等（測試以動態組合字串與 mock transport，不存任何真實憑證）。
 - `internal/tunnel` 測試：設定、tunnel 身分／憑證、bridge／protocol、PROXY v1 標頭產生等（`live_test.go` 需連線 OpenTunnel，不屬於一般單元測試）。
 
@@ -612,12 +602,12 @@ go test ./internal/...
 
 需要 Chrome 與 Node 22+，腳本在暫存資料夾（不屬於專案）：
 
-1. 以測試根目錄啟動前景引擎（即時日誌 `logs\voice.log`、公開網址 `url.txt`）：
+1. 以測試根目錄啟動前景引擎（即時日誌 `logs\voice-YYYY-MM-DD.log`、公開網址 `url.txt`）：
 
    ```powershell
    $env:YEHOPENCODEVOICE_ROOT='C:\Users\USER\AppData\Local\Temp\opencode\yev-e2e'
-   $env:YEHOPENCODEVOICE_MODELS='C:\Users\USER\Desktop\語音輸入\YehOpenCodeVoice\v20261227b\models'
-   Start-Process 'C:\Users\USER\Desktop\語音輸入\YehOpenCodeVoice\v20261227b\exe\YehOpenCodeVoice.exe' -ArgumentList '--run'
+   $env:YEHOPENCODEVOICE_MODELS='C:\Users\USER\Desktop\YehOpenCodeVoice\v20261230a\models'
+   Start-Process 'C:\Users\USER\Desktop\YehOpenCodeVoice\v20261230a\exe\YehOpenCodeVoice.exe' -ArgumentList '--run'
    ```
 
 2. 執行 `node yev-e2e.mjs`（本機 `127.0.0.1:8099`）或設 `YEV_URL_MODE=public` 走公開 HTTPS 網址；腳本用 `--use-file-for-fake-audio-capture=yev-speech-padded.wav` 提供有聲的假麥克風，驗證：注入、配對換 session、首次不自動下載、下載 6 檔並存 Cache Storage、Worker ready、partial 預覽、final 插入 composer（保留原前綴）、送出按鈕啟用、重載後由快取 ready 且無大檔請求。
@@ -633,6 +623,7 @@ go test ./internal/...
 
 ## 升級與解除安裝
 
+- **v20261230a**：靜態資產快取最佳化、控制台版面與結束流程修正、日誌按日分檔。閘道將 OpenCode 2.6.x／2.7.0 帶版本參數（`?v=<build>`）的 JS／WASM 與 `/snippets/` 模組，從上游的 `Cache-Control: no-cache` 改寫為 `public, max-age=31536000, immutable`；重開頁面直接使用瀏覽器快取，不必再逐一 revalidate 穿過 OpenTunnel。未帶版本參數的字型、manifest、圖示與 API 維持原本 no-cache；首次開啟仍需下載約 10 MB 前端資源。**OpenCode 2.7.0 已實測通過**（沿用 2.6.7 Rune 介面相容處理）。日誌改為按日分檔 `logs\voice-YYYY-MM-DD.log`，每次寫入檢查並刪除早於「今天往前 6 天」的日期檔（含今天共保留 7 天）；控制台日誌面板不再載入舊紀錄，只顯示開啟後的新訊息（最多 2,000 行）並修正 30,000 字元上限造成的截斷，新增「開啟日誌資料夾」按鈕；更新紀錄分頁版本區塊之間以空行隔開並解除字數上限。主程式、驗證碼分頁與配對視窗的動態單行 Label（狀態、OpenCode、語音模型、Route、Windows 服務、有效期與配對狀態）改為省略號模式，完整文字保留在 Tooltip，不再讓長訊息把視窗最小寬度撐大且無法縮回；切換分頁時不再自動全選文字框內容；視窗維持原本 880×600 邏輯尺寸（150% 縮放時仍為 1320×900）。Tray 右鍵「結束」改為先取消單一實例具名管道上阻塞中的連線，再關閉管道，修正視窗與引擎都已停止後行程仍殘留的問題。主程式與 NSIS 安裝程式版號為 `v20261230a`；OpenTunnel 模組沿用 `v20261227a`、Voice 模組沿用 `v20261227b`、Service Worker Shell 沿用 `v20261227a1`（皆未修改）；Sherpa 模型快取 `v1`、sherpa-onnx `v2.0.4`、opencc-js `v1.4.2`。
 - **v20261227b**：OpenCode 2.6.7（Rune）相容更新。HTML 路由強制 identity 編碼以確保注入，其他靜態資產／API 保留壓縮；配對驗證同時接受 Cookie 與 Authorization；語音前端新增 2.6.7 Rune 提示詞框（canvas／a11y DOM）定位與聚焦，保留 2.4.2 選擇器路徑；推送與復原 API 配對後附帶 OpenCode 儲存憑證。主程式、Voice 模組與 NSIS 安裝程式版號為 `v20261227b`；OpenTunnel 模組沿用 `v20261227a`（未修改）；Service Worker Shell 沿用 `v20261227a1`（未修改）；Sherpa 模型快取 `v1`、sherpa-onnx `v2.0.4`、opencc-js `v1.4.2`。
 - **v20261227a**：初次發布的穩定版。主程式、OpenTunnel 模組、Voice 模組與 NSIS 安裝程式版號均為 `v20261227a`；Service Worker Shell 為 `v20261227a1`；Sherpa 模型快取 `v1`、sherpa-onnx `v2.0.4`、opencc-js `v1.4.2`。功能摘要見本文件開頭與程式內「更新紀錄」分頁。
 - **升級**：本程式不提供覆蓋安裝。先備份 `C:\YehOpenCodeVoice\data\`（tunnel 身分、推播訂閱等）、`config\`（設定；若已啟用「驗證碼配對」另有 `recovery.json`，含私人 Webhook，請妥善保管、勿分享或提交）、`ads\`（若曾替換廣告圖）與 `models\sherpa\`（模型）到安裝資料夾以外，再從「設定 → 應用程式」或 `C:\YehOpenCodeVoice\Uninstall.exe` 解除安裝舊版（會刪除整個資料夾，包含 `ads\`），確認資料夾不存在或已清空後再執行新版安裝程式。安裝完成、第一次啟動前把備份的 `data\`、`config\` 與替換過的 `ads\` 放回，即可沿用同一個 tunnel、推播設定與廣告圖；`models\sherpa\` 與預設廣告圖已內含在新版安裝包，不需手動放回。若舊版 `recovery.json` 含其他欄位，新版讀取時會忽略，保留原有 `enabled` 與 Webhook，重新儲存後自動只剩兩個欄位，不需重填。不沿用備份時第一次啟動會建立新 tunnel 與新網址。
@@ -648,8 +639,9 @@ go test ./internal/...
 | 每次開啟控制台都跳 UAC | 控制台需要系統管理員權限以管理服務、排程與監聽本機閘道；日常可啟用服務後關閉控制台。 |
 | 控制台顯示 OpenCode 尚未連線 | 先開啟 OpenCode 桌面版（共享背景服務），確認 `%USERPROFILE%\.local\state\opencode\service.json` 存在；再按「停止」→「啟動」。 |
 | 啟動失敗：無法監聽 8099 | 埠被占用。把 `config.json` 的 `gateway` 改成其他位址（例如 `127.0.0.1:8100`）後重新啟動。 |
-| 公開 URL 一直沒出現 | 確認可連上 `https://opentunnel.xyz` 與 `wss://opentunnel.xyz`（HTTPS/443），看日誌 `logs\voice.log`。公司網路可能需要 `HTTPS_PROXY` 環境變數。 |
+| 公開 URL 一直沒出現 | 確認可連上 `https://opentunnel.xyz` 與 `wss://opentunnel.xyz`（HTTPS/443），看當日日誌 `logs\voice-YYYY-MM-DD.log`（或按控制台「開啟日誌資料夾」）。公司網路可能需要 `HTTPS_PROXY` 環境變數。 |
 | 手機開連結出現錯誤／過期 | 配對碼限時且一次性；在控制台重新按「配對手機」→「重新產生」。 |
+| 手機開啟 OpenCode 很慢或出現「Importing a module script failed.」 | OpenCode 前端（2.6.7 實測約需下載 10 MB 資源，含 WASM；2.7.0 亦已通過實測）第一次透過公開通道一定較慢；`v20261230a` 起帶版本參數的 JS／WASM 與 `snippets/` 模組會由瀏覽器長期快取，第二次起不必再逐一重新驗證。若第一次載入途中網路不穩而失敗，確認通道正常後重新整理頁面一次即可（已下載的資產會沿用快取）。 |
 | 手機已配對但之後要再開 | 直接用公開網址（`url.txt`）或「加到主畫面」；不需要重新配對。 |
 | 下載很慢 | 進度列會顯示目前「速度」與「預估剩餘」；模型由電腦主機上傳，速度受電腦上傳頻寬限制（實測約 0.4 MB/s 時 256 MB 約 10 分鐘）。更新後或換手機若已有先前匯出的 `.zip`，直接用「匯入模型檔」選單一 `.zip` 最快。下載中可按「取消下載」，已驗證的檔案會留在快取，下次接續。 |
 | 下載到一半想停 | 按面板「取消下載」即可；已下載完成並通過驗證的檔案會留在快取，下次接續。 |
@@ -662,7 +654,7 @@ go test ./internal/...
 | 按灰色麥克風沒有開啟設定面板 | 短按灰色麥克風只有在模型已快取時會先從快取載入（變成深色就緒後要再按一次才開始聆聽）；模型尚未下載或載入錯誤時只在畫面短暫顯示提示，開啟或關閉設定面板一律**長按麥克風 0.6 秒**（或電腦 Alt+M）。 |
 | iPhone 多按麥克風後開不了也關不掉 | 開始／停止麥克風需要一點時間，期間再按麥克風一律以**最後一次按鍵為準**：啟動中再按一次會取消並停止（畫面顯示「已停止聆聽。」），停止後再按一次會重新開始；慢速完成的舊啟動會自動作廢並釋放麥克風，不會互相打架或卡住。 |
 | 重新整理後變成細線看不到麥克風 | 已調整：重新整理頁面或重開 PWA 圖示後一律回到右下角圓形麥克風（面板收起、不聆聽），收合只在目前頁面有效。 |
-| 手機收不到完成通知 | 依序確認：① 推播限制：iPhone 建議 iOS 18.4 以上；iOS 16.4～18.3 可用但不穩定；低於 iOS 16.4 收不到通知。必須在「加入主畫面」模式（PWA）下運作（從主畫面圖示開啟，Safari 分頁收不到）。技術前提：需具有合法且受裝置信任的 HTTPS 憑證（本工具經 OpenTunnel 已滿足）；② iPhone「設定 → 通知 → YehOpenCodeVoice（或 OpenCode 語音輸入）」已開啟「允許通知」，並關閉專注模式／排程摘要；③ 原地按住麥克風 0.6 秒開啟面板，完成通知區塊顯示「已啟用」且右上角圓點為綠色（橘色＝已因額度用完 12 小時無互動自動停用，請按「訂閱推播」重新啟用；紅色＝通知權限被瀏覽器封鎖；灰色空心＝主機未連線或狀態未知）；④ 面板顯示的「此裝置推播額度」若剩 0 次，代表要開啟頁面或點開任一則通知才會補滿；⑤ 先按「本機通知測試」：手機看得到本機通知代表裝置允許顯示，問題在推播送達；⑥ 按「測試通知」後看面板「上次手機回報」：顯示已收到並顯示代表推播正常，顯示失敗請依錯誤訊息檢查通知權限；若一直沒有回報，到 `logs\voice.log` 看推播除錯紀錄（見「推播紀錄（除錯用）」）：是否有「已送到 …web.push.apple.com（格式=declarative／classic…）」與 Apple `apns-id`，以及訂閱新增／更新、額度用完／補滿／自動停用、手機回報被拒絕、通知點擊被拒絕、取消訂閱的紀錄；⑦ 按一次「訂閱推播」或「停用」後重新啟用可更新訂閱（重新登記公開網址與回報金鑰）；⑧ OpenCode 完成事件監聽尚未連線時狀態會提示，稍候或重新整理。 |
+| 手機收不到完成通知 | 依序確認：① 推播限制：iPhone 建議 iOS 18.4 以上；iOS 16.4～18.3 可用但不穩定；低於 iOS 16.4 收不到通知。必須在「加入主畫面」模式（PWA）下運作（從主畫面圖示開啟，Safari 分頁收不到）。技術前提：需具有合法且受裝置信任的 HTTPS 憑證（本工具經 OpenTunnel 已滿足）；② iPhone「設定 → 通知 → YehOpenCodeVoice（或 OpenCode 語音輸入）」已開啟「允許通知」，並關閉專注模式／排程摘要；③ 原地按住麥克風 0.6 秒開啟面板，完成通知區塊顯示「已啟用」且右上角圓點為綠色（橘色＝已因額度用完 12 小時無互動自動停用，請按「訂閱推播」重新啟用；紅色＝通知權限被瀏覽器封鎖；灰色空心＝主機未連線或狀態未知）；④ 面板顯示的「此裝置推播額度」若剩 0 次，代表要開啟頁面或點開任一則通知才會補滿；⑤ 先按「本機通知測試」：手機看得到本機通知代表裝置允許顯示，問題在推播送達；⑥ 按「測試通知」後看面板「上次手機回報」：顯示已收到並顯示代表推播正常，顯示失敗請依錯誤訊息檢查通知權限；若一直沒有回報，到當日日誌 `logs\voice-YYYY-MM-DD.log` 看推播除錯紀錄（見「推播紀錄（除錯用）」）：是否有「已送到 …web.push.apple.com（格式=declarative／classic…）」與 Apple `apns-id`，以及訂閱新增／更新、額度用完／補滿／自動停用、手機回報被拒絕、通知點擊被拒絕、取消訂閱的紀錄；⑦ 按一次「訂閱推播」或「停用」後重新啟用可更新訂閱（重新登記公開網址與回報金鑰）；⑧ OpenCode 完成事件監聽尚未連線時狀態會提示，稍候或重新整理。 |
 | 正開著 OpenCode 頁面時會跳完成通知嗎？ | 不會。頁面在前景時，主機只略過這台裝置：不跳通知、也不扣推播額度；切到背景、鎖屏、關閉頁面或改看其他 App 後，工作完成、失敗或需要你回答問題就會恢復通知；其他已訂閱裝置照常收到。按「測試通知」與「本機通知測試」仍會照常顯示。 |
 | 按「訂閱推播」沒跳出允許視窗或顯示被拒絕 | iPhone 請先加入主畫面並從主畫面開啟，再按一次「訂閱推播」；若曾按「不要」，到「設定 → 通知 → YehOpenCodeVoice」改為允許後重新整理頁面再試。Android Chrome／電腦請到網址列的網站設定把通知改為允許。 |
 | 通知內容會不會外洩提示詞或回覆？ | 不會。通知只含固定標題「OpenCode」與固定內文（「✅ 任務完成」「❌ 執行失敗」「💬 請回答問題」或測試文字），不含 session 標題、提示詞或回覆，經 Apple／Google 推播服務加密轉送給你的瀏覽器；提示詞與回覆完整內容要點開通知後才會從你的電腦載入。 |
@@ -683,10 +675,10 @@ go test ./internal/...
 
 | 類別 | 元件 | 版號來源／實際定義 | 用途與引用 | 升版條件 |
 |---|---|---|---|---|
-| 產品版本 | YehOpenCodeVoice 主程式 | `src\internal\tunnel\config.go` 的 `tunnel.Version` | 整體產品版本；CLI `--version`、GUI 標題與「關於我」、啟動日誌、`/__voice/ping`、`--download-models` User-Agent | 產品對外發布、功能或行為有變更時升版（目前 `v20261227b`） |
+| 產品版本 | YehOpenCodeVoice 主程式 | `src\internal\tunnel\config.go` 的 `tunnel.Version` | 整體產品版本；CLI `--version`、GUI 標題與「關於我」、啟動日誌、`/__voice/ping`、`--download-models` User-Agent | 產品對外發布、功能或行為有變更時升版（目前 `v20261230a`） |
 | 模組版本 | OpenTunnel 模組 | `src\internal\tunnel\config.go` 的 `tunnel.OpenTunnelVersion` | 公開通道與橋接；`opentunnel/` User-Agent、`clientInfo.Version`、tunnel 啟動日誌 | 通道、橋接、協定或連線行為變更時升版；僅主程式其他部分變更時沿用（目前 `v20261227a`） |
-| 模組版本 | Voice 模組 | `src\internal\voice\embed.go` 的 `voice.Version` | 瀏覽器語音前端（`voice.js`、Worker、Service Worker、內嵌字典） | 語音前端、Worker、UI 流程或前端相容性變更時升版（目前 `v20261227b`） |
-| 安裝程式 | NSIS 安裝程式 | `installer\YehOpenCodeVoice.nsi` 的 `!define VERSION`；`VIProductVersion` 另以 `2026.12.27.2` 表示 | 安裝與解除安裝（Setup／Uninstall） | 安裝腳本、安裝介面或打包內容變更時升版；未修改可沿用（目前 `v20261227b`） |
+| 模組版本 | Voice 模組 | `src\internal\voice\embed.go` 的 `voice.Version` | 瀏覽器語音前端（`voice.js`、Worker、Service Worker、內嵌字典） | 語音前端、Worker、UI 流程或前端相容性變更時升版（目前 `v20261227b`，本版未修改沿用） |
+| 安裝程式 | NSIS 安裝程式 | `installer\YehOpenCodeVoice.nsi` 的 `!define VERSION`；`VIProductVersion` 另以 `2026.12.30.1` 表示 | 安裝與解除安裝（Setup／Uninstall） | 安裝腳本、安裝介面或打包內容變更時升版；未修改可沿用（目前 `v20261230a`） |
 | 快取版本 | Service Worker Shell | `src\internal\voice\web\sw.js` 的 `SHELL = 'yeh-opencode-voice-shell-v20261227a1'` | 前端靜態資源快取（舊 shell 快取自動清除） | 快取檔案清單或快取策略有不相容變更時才升版；日常修改 `voice.js` 等內容由內容指紋（`rev`）與 ETag 自動更新，不必升版（目前 `v20261227a1`） |
 | 快取版本 | Sherpa 模型快取 | `src\internal\voice\web\voice.js` 與 `sherpa-worker.js` 的 `CACHE_NAME = 'yeh-opencode-voice-sherpa-v1'`（兩處必須同步） | 瀏覽器模型快取 | 模型檔清單、格式或驗證標記不相容時升版，不必跟隨每次前端發布（目前 `v1`） |
 | 第三方元件 | sherpa-onnx | `v2.0.4` | 語音辨識執行環境（`models.go` 下載 URL／檔案大小驗證、`sherpa-worker.js` 檔案中繼資料、安裝包內模型、README） | 升級模型執行環境或模型檔時同步更新 URL、預期大小／SHA-256、安裝檔與文件（目前 `v2.0.4`） |
@@ -694,14 +686,14 @@ go test ./internal/...
 
 同一元件在不同位置重複出現的版號（例如 `opencc-js`、模型快取名稱、Service Worker shell 名稱）必須一致；升版時依上表更新所有引用位置，並同步更新版本組成表與「升級與解除安裝」發布紀錄。
 
-### 版本組成表（本文件所屬版本 `v20261227b`）
+### 版本組成表（本文件所屬版本 `v20261230a`）
 
 | 元件名稱 | 版本 | 用途 | 本次變更情況 |
 |---|---|---|---|
-| YehOpenCodeVoice 主程式 | `v20261227b` | 整體產品版本（`--version`、GUI 標題／關於我、啟動日誌、`/__voice/ping`） | OpenCode 2.6.7 相容更新 |
+| YehOpenCodeVoice 主程式 | `v20261230a` | 整體產品版本（`--version`、GUI 標題／關於我、啟動日誌、`/__voice/ping`） | 動態單行 Label 改為省略號＋Tooltip，修正長文字撐寬控制台視窗；修正 Tray「結束」後行程殘留 |
 | OpenTunnel 模組 | `v20261227a` | 公開通道與橋接 | 未修改，沿用 `v20261227a`；仍以獨立常數 `OpenTunnelVersion` 分開管理 |
-| Voice 模組 | `v20261227b` | 瀏覽器語音前端 | OpenCode 2.6.7 Rune 提示詞框相容與配對憑證 |
-| NSIS 安裝程式 | `v20261227b` | 安裝與解除安裝 | 重新打包；`VIProductVersion` 為 `2026.12.27.2`；打包最新 `licenses\THIRD-PARTY-NOTICES.txt`、手冊與四張預設廣告圖 |
+| Voice 模組 | `v20261227b` | 瀏覽器語音前端 | 未修改，沿用 `v20261227b`（本版未改動語音前端檔案） |
+| NSIS 安裝程式 | `v20261230a` | 安裝與解除安裝 | 重新打包；`VIProductVersion` 為 `2026.12.30.1`；打包最新 `licenses\THIRD-PARTY-NOTICES.txt`、手冊與四張預設廣告圖 |
 | Service Worker Shell | `v20261227a1` | 前端靜態資源快取 | 未修改，沿用；前端內容靠指紋／ETag 自動更新，不需逐次升版 |
 | Sherpa 模型快取 | `v1` | 瀏覽器模型快取 | 未修改 |
 | sherpa-onnx | `v2.0.4` | 語音辨識執行環境 | 未修改 |
@@ -726,7 +718,7 @@ go test ./internal/...
 部署新版本到正式機（`C:\YehOpenCodeVoice`）前，每次都要重新檢驗，未通過不得部署；結果只回報檔名與通過與否，不印出秘密：
 
 1. **秘密檢查**：原始碼、註解、安裝程式與 `doc\`／`README.md`：無真實 Webhook URL、無硬編碼憑證或預設秘密（文件僅通用占位字串）。
-2. **備份檢查**：`backup\v20261227b.zip` 僅含版本資料夾的重點內容（排除 `exe\`、`models\`），不含 `data\`、`config\`、`logs\` 或真實憑證；`backup\v20261227a.zip` 與未壓縮舊版 `backup\v20261227a\` 保留；`backup\MANIFEST.sha256` 與 `backup\` 實際檔案一致（0 bad、0 missing、0 extra）。
+2. **備份檢查**：`backup\v20261230a.zip` 僅含本文件所屬版本資料夾的重點內容（排除 `exe\`、`models\`），不含 `data\`、`config\`、`logs\` 或真實憑證；舊版 zip（`v20261227a.zip`、`v20261227b.zip`）與未壓縮舊版（`backup\v20261227a\`、`backup\v20261227b\`）保留且未回頭修改；`backup\MANIFEST.sha256` 與 `backup\` 實際檔案一致（0 bad、0 missing、0 extra）。
 3. **建置產物與正式機還原**：建置後 EXE 與安裝程式不含真實 Webhook 字串；部署採「備份 `config\`、`data\` → 解除安裝 → 重新安裝 → 還原 `config\`、`data\`」，正式機既有的 `config\`、`data\`、tunnel 身分／憑證與推播設定不被覆蓋或遺失，`config\recovery.json` 的 SHA-256 部署前後不變（既有 `enabled` 與 Webhook 維持不變）；重新安裝預設放入的四張廣告圖與專案 `installer\assets\ads\` 一致（若使用者曾替換廣告圖，依升級步驟還原）。
 4. **第三方授權**：`licenses\THIRD-PARTY-NOTICES.txt` 的清單與實際建置／散布內容一致（散布元件與建置工具分開盤點）；正式文件無占位文字；所有授權全文直接取自對應版本原始授權檔且未改寫或省略；新增、移除或更新第三方元件時已同步檢查授權文件；正式機安裝的授權檔與專案檔案逐位元組一致；本專案自身著作權／授權說明與第三方授權分開。
 5. **版本一致性**：產品版號（`tunnel.Version`）、OpenTunnel 模組版號（`tunnel.OpenTunnelVersion`）、Voice 模組版號（`voice.Version`）、NSIS 安裝程式版號（`!define VERSION`／`VIProductVersion`）與本文件「版本管理規範」版本組成表及「升級與解除安裝」發布紀錄一致；未修改元件沿用原版號；`build.bat` 成品訊息、`doc\HOWTO.html` 的版本字串與 Setup 檔名同步；建置後 `YehOpenCodeVoice.exe --version` 與 `/__voice/ping` 回報目前產品版號；Service Worker shell 名稱與模型快取名稱符合版本組成表。
@@ -769,4 +761,4 @@ go test ./internal/...
 
 YehOpenCodeVoice 的原創原始碼、文件、圖示與預設廣告圖由 HsiupoYeh 製作，著作權 © 2026 HsiupoYeh。本專案目前沒有根目錄 `LICENSE` 檔，本文件與 `licenses\THIRD-PARTY-NOTICES.txt` 僅整理隨產品散布之第三方元件與其授權全文，不構成也不推定本專案原創內容的任何授權條款；第三方元件授權僅適用於各該第三方元件，不延伸至本專案原創部分。若日後為本專案指定正式授權條款，應以獨立的專案授權文件為準，並與第三方聲明分開維護（授權檔 3.1 同此說明）。
 
-OpenTunnel 協定實作位於 `src\internal\tunnel`；`main.manifest` 宣告 `requireAdministrator`；`v20261227b` 的第三方清單核對日期為 2026-12-28。
+OpenTunnel 協定實作位於 `src\internal\tunnel`；`main.manifest` 宣告 `requireAdministrator`；`v20261230a` 的第三方清單核對日期為 2026-12-30。

@@ -1420,7 +1420,7 @@ func shortEndpoint(ep string) string {
 }
 
 // endpointTail returns only the final characters of a push endpoint for debug
-// logs, so the long capability URL is never written to voice.log in full.
+// logs, so the long capability URL is never written to the daily log in full.
 func endpointTail(ep string) string {
 	ep = strings.TrimSpace(ep)
 	if ep == "" {

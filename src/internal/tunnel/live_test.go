@@ -48,7 +48,7 @@ func TestLiveBridge(t *testing.T) {
 			}
 		}
 	}
-	logger := NewLogger(paths.LogFile, nil)
+	logger := NewLogger(paths.Logs, nil)
 	wrapped := func(format string, args ...any) {
 		logger.Printf(format, args...)
 		logf(format, args...)

@@ -4,7 +4,7 @@ Third-Party Software and Model Notices
 ================================================================
 
 Product Name : YehOpenCodeVoice
-Version      : v20261227b
+Version      : v20261230a
 Author       : HsiupoYeh
 Last Updated : 2026-12-28
 
@@ -13,7 +13,7 @@ Last Updated : 2026-12-28
 ================================================================
 
 This inventory was checked against the components actually built and
-distributed for v20261227b: YehOpenCodeVoice.exe, its embedded web assets
+distributed for v20261230a: YehOpenCodeVoice.exe, its embedded web assets
 and opencc dictionary, models\sherpa, and the NSIS Setup/Uninstall
 executables. Build-time tools that are not themselves redistributed are
 listed separately in 1.2. Each component keeps its own independent version;

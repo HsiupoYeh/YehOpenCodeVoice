@@ -6,6 +6,8 @@ rem Build a development/test EXE with NO embedded manifest (Windows default
 rem asInvoker). Launched from a normal terminal it stays at Medium integrity,
 rem so the developer/agent can stop, restart and overwrite it without UAC.
 rem The shipped EXE (build.bat) keeps the requireAdministrator manifest.
+rem The output is a temporary test artifact: delete it after testing and do
+rem not keep it in the version folder, backups, Git, or a Release.
 
 set "ROOT=%~dp0"
 set "SRC=%ROOT%src"

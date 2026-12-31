@@ -351,6 +351,11 @@ func TestAssetAndAPIRequestsKeepCompression(t *testing.T) {
 			if resp.Header.Get("Content-Encoding") != "br" || string(body) != "fake-brotli-bytes" {
 				t.Fatalf("wasm response was rewritten: CE=%q body=%q", resp.Header.Get("Content-Encoding"), body)
 			}
+			if cc := resp.Header.Get("Cache-Control"); cc != immutableAssetCacheControl {
+				t.Fatalf("wasm Cache-Control = %q, want %q", cc, immutableAssetCacheControl)
+			}
+		} else if cc := resp.Header.Get("Cache-Control"); cc == immutableAssetCacheControl {
+			t.Fatalf("API response unexpectedly marked immutable: %q", cc)
 		}
 	}
 	if got := seen["/app_bg.wasm"]; got != "br, gzip" {
@@ -375,6 +380,88 @@ func TestAssetAndAPIRequestsKeepCompression(t *testing.T) {
 		}
 		if !strings.Contains(string(body), "/__voice/voice.js") {
 			t.Fatalf("%s: HTML not injected: %s", path, body)
+		}
+	}
+}
+
+func TestVersionedStaticAssetsGetImmutableCache(t *testing.T) {
+	const upstreamCC = "no-cache"
+	gw, _ := newTestGateway(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", upstreamCC)
+		w.Header().Set("Pragma", "no-cache")
+		w.Header().Set("Expires", "0")
+		w.Header().Set("ETag", `"asset-etag"`)
+		switch {
+		case strings.HasSuffix(r.URL.Path, ".wasm"):
+			w.Header().Set("Content-Type", "application/wasm")
+		case strings.HasSuffix(r.URL.Path, ".js"):
+			w.Header().Set("Content-Type", "text/javascript")
+		case strings.HasSuffix(r.URL.Path, ".woff2"):
+			w.Header().Set("Content-Type", "font/woff2")
+		case strings.HasSuffix(r.URL.Path, ".webmanifest"):
+			w.Header().Set("Content-Type", "application/manifest+json")
+		case strings.HasSuffix(r.URL.Path, ".png"):
+			w.Header().Set("Content-Type", "image/png")
+		case strings.HasSuffix(r.URL.Path, ".ico"):
+			w.Header().Set("Content-Type", "image/x-icon")
+		default:
+			w.Header().Set("Content-Type", "text/plain")
+		}
+		if r.URL.Path == "/missing.js" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = io.WriteString(w, "asset")
+	})
+
+	client := &http.Client{Transport: &http.Transport{DisableCompression: true}}
+	cases := []struct {
+		method    string
+		path      string
+		immutable bool
+	}{
+		{http.MethodGet, "/boot.js?v=cd7faa4b7f86", true},
+		{http.MethodGet, "/app.js?v=cd7faa4b7f86", true},
+		{http.MethodGet, "/app_bg.wasm?v=cd7faa4b7f86", true},
+		{http.MethodGet, "/chunk-loader.js?v=cd7faa4b7f86", true},
+		{http.MethodGet, "/snippets/rune-bcdf3621eaa7cec8/src/platform/web/bridge.js?v=cd7faa4b7f86", true},
+		{http.MethodGet, "/snippets/rune-bcdf3621eaa7cec8/src/platform/web/bridge.js", true},
+		{http.MethodHead, "/app.js?v=cd7faa4b7f86", true},
+		// Unversioned files keep upstream's no-cache: fonts, manifest, icons
+		// and assets requested without the build hash may change in place.
+		{http.MethodGet, "/app.js", false},
+		{http.MethodGet, "/app.js?v=", false},
+		{http.MethodGet, "/fonts/InterVariable.woff2", false},
+		{http.MethodGet, "/manifest.webmanifest", false},
+		{http.MethodGet, "/icons/favicon-32.png", false},
+		{http.MethodGet, "/favicon.ico", false},
+		// APIs, non-GET methods and non-200 responses are never rewritten.
+		{http.MethodGet, "/api/info", false},
+		{http.MethodGet, "/api/asset.js?v=cd7faa4b7f86", false},
+		{http.MethodPost, "/app.js?v=cd7faa4b7f86", false},
+		{http.MethodGet, "/missing.js?v=cd7faa4b7f86", false},
+	}
+	for _, tc := range cases {
+		req, _ := http.NewRequest(tc.method, gw.URL+tc.path, nil)
+		resp, err := client.Do(req)
+		if err != nil {
+			t.Fatalf("%s %s: %v", tc.method, tc.path, err)
+		}
+		_, _ = io.Copy(io.Discard, resp.Body)
+		resp.Body.Close()
+		cc := resp.Header.Get("Cache-Control")
+		if tc.immutable {
+			if cc != immutableAssetCacheControl {
+				t.Errorf("%s %s Cache-Control = %q, want %q", tc.method, tc.path, cc, immutableAssetCacheControl)
+			}
+			if resp.Header.Get("Pragma") != "" || resp.Header.Get("Expires") != "" {
+				t.Errorf("%s %s kept stale Pragma/Expires: %q / %q", tc.method, tc.path, resp.Header.Get("Pragma"), resp.Header.Get("Expires"))
+			}
+			if resp.Header.Get("ETag") != `"asset-etag"` {
+				t.Errorf("%s %s ETag = %q, want preserved", tc.method, tc.path, resp.Header.Get("ETag"))
+			}
+		} else if cc != upstreamCC {
+			t.Errorf("%s %s Cache-Control = %q, want upstream %q", tc.method, tc.path, cc, upstreamCC)
 		}
 	}
 }
