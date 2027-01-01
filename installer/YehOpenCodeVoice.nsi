@@ -33,7 +33,7 @@ ${Using:StrFunc} StrStr
 
 !define APP_NAME "YehOpenCodeVoice"
 !define COMPANY "HsiupoYeh"
-!define VERSION "v20261230a"
+!define VERSION "v20270101a"
 !define INSTALL_DIR "C:\YehOpenCodeVoice"
 !define UNINSTKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\YehOpenCodeVoice"
 !define UNINSTALLER "$INSTDIR\Uninstall.exe"
@@ -48,7 +48,7 @@ ShowUninstDetails nevershow
 SetCompressor /SOLID lzma
 SetCompressorDictSize 64
 
-VIProductVersion "2026.12.30.1"
+VIProductVersion "2027.01.01.1"
 VIAddVersionKey "ProductName" "${APP_NAME}"
 VIAddVersionKey "CompanyName" "${COMPANY}"
 VIAddVersionKey "FileDescription" "${APP_NAME} Setup"
@@ -226,6 +226,8 @@ Section "Install" SecInstall
     SetOutPath "$INSTDIR"
     File "/oname=YehOpenCodeVoice.exe" "..\exe\YehOpenCodeVoice.exe"
     File "/oname=HOWTO.html" "..\doc\HOWTO.html"
+    SetOutPath "$INSTDIR\doc"
+    File "/oname=AI-REMOTE-CONTROL.md" "..\doc\AI-REMOTE-CONTROL.md"
     SetOutPath "$INSTDIR\licenses"
     File "/oname=THIRD-PARTY-NOTICES.txt" "..\licenses\THIRD-PARTY-NOTICES.txt"
 
@@ -307,6 +309,8 @@ Section "Uninstall"
 
     Delete "$INSTDIR\YehOpenCodeVoice.exe"
     Delete "$INSTDIR\HOWTO.html"
+    Delete "$INSTDIR\doc\AI-REMOTE-CONTROL.md"
+    RMDir "$INSTDIR\doc"
     Delete "$INSTDIR\licenses\THIRD-PARTY-NOTICES.txt"
     RMDir "$INSTDIR\licenses"
     Delete "${UNINSTALLER}"

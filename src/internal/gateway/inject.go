@@ -19,7 +19,8 @@ var (
 )
 
 func voiceScriptTag(rev string) string {
-	return `<script src="/__voice/voice.js?v=` + rev + `" data-rev="` + rev + `" defer></script>`
+	return `<script src="/__voice/voice.js?v=` + rev + `" data-rev="` + rev + `" defer></script>` +
+		`<script src="/__voice/remote.js?v=` + rev + `" data-rev="` + rev + `" defer></script>`
 }
 
 // injectVoiceHTML inserts the voice userscript and PWA manifest into an

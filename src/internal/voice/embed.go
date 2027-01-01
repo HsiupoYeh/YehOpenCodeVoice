@@ -15,13 +15,14 @@ import (
 // Version is the Voice module version (browser front-end, service worker and
 // worker scripts). It is managed separately from the product version and the
 // OpenTunnel module version; bump it only when the Voice module changes.
-const Version = "v20261227b"
+const Version = "v20270101a"
 
 // shellFiles are the front-end files pre-cached by the service worker. Their
 // content hashes make up ShellRev; the browser uses it to notice that the
 // cached JS changed without bumping any version string.
 var shellFiles = []string{
 	"voice.js",
+	"remote.js",
 	"sherpa-worker.js",
 	"opencc-cn2t.js",
 	"manifest.webmanifest",

@@ -33,7 +33,10 @@ type Config struct {
 	// code pairing owned by internal/recovery). These live outside /__voice/
 	// so the service worker never caches or intercepts them.
 	RecoveryHandler http.Handler
-	Logf            func(format string, args ...any)
+	// RemoteHandler, when set, serves /__voice/remote/* (remote web control
+	// owned by internal/remotecontrol).
+	RemoteHandler http.Handler
+	Logf          func(format string, args ...any)
 }
 
 // Server is the local voice gateway.
@@ -155,6 +158,12 @@ func (s *Server) serveVoiceRoute(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		s.cfg.PushHandler.ServeHTTP(w, r)
+	case strings.HasPrefix(r.URL.Path, "/__voice/remote/"):
+		if s.cfg.RemoteHandler == nil {
+			http.NotFound(w, r)
+			return
+		}
+		s.cfg.RemoteHandler.ServeHTTP(w, r)
 	default:
 		s.serveEmbeddedAsset(w, r, strings.TrimPrefix(r.URL.Path, "/__voice/"))
 	}

@@ -68,6 +68,8 @@
   // (always satisfied through the tunnel's public HTTPS URL), not repeated
   // to end users here.
   const PUSH_LIMIT_TEXT = 'iPhone 建議 iOS 18.4 以上；iOS 16.4～18.3 可用但不穩定；低於 iOS 16.4 收不到通知。必須在「加入主畫面」模式（PWA）下運作。其他瀏覽器未完整測試，不保證可用。';
+  // Filled into OpenCode's prompt box by the 遠端控制提示詞 button; never auto-sent.
+  const REMOTE_PROMPT_TEXT = '請使用 YehOpenCodeVoice 內建的遠端網頁控制功能，將目前的瀏覽器分頁提交控制權給我。使用前必須已安裝 ego lite（ego-browser；僅支援安裝在預設安裝位置，不接受可攜版或其他自訂路徑；目前已測試版本：ego lite 0.6.6.32），否則無法使用。可用「YehOpenCodeVoice.exe remote-control check」檢查 ego 是否已安裝。操作方式請先閱讀 AI 專用說明檔：C:\\\\YehOpenCodeVoice\\\\doc\\\\AI-REMOTE-CONTROL.md。';
 
   const settings = Object.assign({ language: 'auto', script: 'twp', partial: true, panelOpen: false }, loadSettings());
   delete settings.source;
@@ -124,6 +126,11 @@
   let updateCheckAt = 0;
   let updateCheckBusy = false;
   let pendingUpdateRev = '';
+  // Remote web control viewer state (overlay lives in remote.js; voice.js only
+  // shows the panel entries and hides the voice UI while it is open).
+  let remoteOpen = false;
+  const remoteStatus = { ready: false, title: '', error: '', open: false, resetting: false, adjusted: false, egoInstalled: true, egoVersion: '' };
+  const REMOTE_EGO_MISSING_TEXT = '未偵測到 ego lite（ego-browser）：電腦尚未安裝，或未安裝在官方預設安裝位置（不接受可攜版或其他自訂路徑）。遠端網頁控制目前無法使用，其餘語音與推播功能不受影響。請先安裝官方 ego lite（已測試版本 0.6.6.32），重新整理頁面後再試；可用「YehOpenCodeVoice.exe remote-control check」檢查。';
 
   // ---------- listening mode, caption capsule & edit history ----------
   const CAPTION_FLASH_MS = 1200;
@@ -374,6 +381,19 @@
       .yev-push-status.ok { color: #86efac; }
       .yev-push-status.err { color: #fca5a5; }
       .yev-push-limit { font-size: 11px; color: #94a3b8; line-height: 1.5; word-break: break-word; }
+      .yev-remote-box { border-top: 1px solid rgba(255,255,255,.1); padding-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+      .yev-remote-status { font-size: 12px; color: #94a3b8; line-height: 1.5; word-break: break-word; }
+      .yev-remote-status.ok { color: #86efac; }
+      .yev-remote-status.err { color: #fca5a5; }
+      .yev-remote-ego { font-size: 12px; line-height: 1.5; word-break: break-word; color: #fca5a5; background: rgba(127,29,29,.35); border: 1px solid rgba(252,165,165,.45); border-radius: 10px; padding: 8px 10px; font-weight: 600; }
+      .yev-remote-ego[hidden] { display: none; }
+      .yev-btn.primary:disabled { background: #334155; border-color: rgba(255,255,255,.12); color: #94a3b8; opacity: .75; }
+      .yev-btn.remote-prompt { background: rgba(8,145,178,.18); border-color: rgba(34,211,238,.35); color: #a5f3fc; }
+      .yev-btn.remote-prompt:hover { background: rgba(8,145,178,.28); }
+      .yev-btn.remote-reset { background: rgba(217,119,6,.18); border-color: rgba(251,191,36,.38); color: #fde68a; }
+      .yev-btn.remote-reset:hover { background: rgba(217,119,6,.28); }
+      /* 不能按時三個遠端按鈕一律同一個灰色，不保留各自的色調。 */
+      .yev-remote-box .yev-btn:disabled { background: #334155; border-color: rgba(255,255,255,.12); color: #94a3b8; opacity: .75; }
       .yev-push-dialog {
         position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center;
         padding: 16px; background: rgba(2,6,23,.58); pointer-events: auto;
@@ -630,6 +650,19 @@
             <button class="yev-btn red yev-push-disable" type="button">停用</button>
           </div>
         </div>
+        <div class="yev-remote-box">
+          <div class="yev-push-title">遠端網頁控制</div>
+          <div class="yev-push-limit">使用需求：電腦必須先安裝 ego lite（ego-browser），且僅支援官方安裝程式的預設安裝位置，不接受可攜版或其他自訂路徑（已測試版本：ego lite 0.6.6.32）。可用「YehOpenCodeVoice.exe remote-control check」檢查是否已安裝。ego lite 由 Citro Labs 提供，本工具未隨附也未散布；其授權與是否可商用依 Citro Labs 官方條款為準，請自行參閱。</div>
+          <div class="yev-remote-ego" hidden role="status"></div>
+          <div class="yev-remote-status">尚未有 AI 提交的分頁。</div>
+          <div class="yev-row">
+            <button class="yev-btn remote-prompt yev-remote-prompt" type="button" title="把遠端控制提示詞填入 OpenCode 提示詞框（不會自動送出，按鈕本身不消耗 Token；使用前電腦必須先安裝 ego lite，僅支援預設安裝位置）" aria-label="填入遠端控制提示詞（請 AI 交出分頁，不會自動送出；需先安裝 ego lite）">遠端控制提示詞</button>
+            <button class="yev-btn remote-reset yev-remote-reset" type="button" disabled title="AI 尚未提交分頁，無法重新調整">重新調整畫面</button>
+          </div>
+          <div class="yev-row">
+            <button class="yev-btn primary grow yev-remote-start" type="button" disabled title="需先由 AI 提交 ego lite 分頁並準備就緒">開始遠端控制</button>
+          </div>
+        </div>
         <div class="yev-note">
           語音在手機／瀏覽器端以 WASM 辨識（SenseVoice int8 + Silero VAD），音訊不會上傳。<br>
           中文預設以內建 OpenCC 轉成繁體（台灣用語），可在此切換字形或保留原文。<br>
@@ -764,6 +797,11 @@
   const pushTestBtn = $('.yev-push-test');
   const pushLocalBtn = $('.yev-push-local');
   const pushDisableBtn = $('.yev-push-disable');
+  const remoteStatusEl = $('.yev-remote-status');
+  const remoteEgoEl = $('.yev-remote-ego');
+  const remotePromptBtn = $('.yev-remote-prompt');
+  const remoteResetBtn = $('.yev-remote-reset');
+  const remoteStartBtn = $('.yev-remote-start');
   const pushDialog = $('.yev-push-dialog');
   const pushOffDeviceBtn = $('.yev-push-off-device');
   const pushOffAllBtn = $('.yev-push-off-all');
@@ -2268,6 +2306,185 @@
     }
   }
 
+  // ---------- remote web control panel entries ----------
+  function refreshRemoteUi() {
+    const api = window.__yehRemote;
+    if (api && typeof api.refresh === 'function') {
+      try { api.refresh(); } catch (_) {}
+    }
+  }
+
+  function renderRemote() {
+    if (!remoteStartBtn || !remoteStatusEl) return;
+    const active = remoteOpen || !!remoteStatus.open;
+    const resetting = !!remoteStatus.resetting;
+    const egoMissing = remoteStatus.egoInstalled === false;
+    if (remoteEgoEl) {
+      remoteEgoEl.hidden = !egoMissing;
+      remoteEgoEl.textContent = egoMissing ? REMOTE_EGO_MISSING_TEXT : '';
+    }
+    if (remotePromptBtn) {
+      remotePromptBtn.disabled = egoMissing;
+      remotePromptBtn.title = egoMissing
+        ? '未偵測到 ego lite（ego-browser），遠端網頁控制目前無法使用'
+        : '把遠端控制提示詞填入 OpenCode 提示詞框（不會自動送出，按鈕本身不消耗 Token；使用前電腦必須先安裝 ego lite，僅支援預設安裝位置）';
+    }
+    if (remoteResetBtn) {
+      remoteResetBtn.disabled = egoMissing || resetting || !remoteStatus.ready || active;
+      remoteResetBtn.textContent = resetting ? '重新調整中…' : '重新調整畫面';
+      remoteResetBtn.title = egoMissing
+        ? '未偵測到 ego lite（ego-browser），遠端網頁控制目前無法使用'
+        : (resetting
+          ? '正在重新調整遠端畫面，請稍候'
+          : (!remoteStatus.ready
+            ? 'AI 尚未提交分頁，無法重新調整'
+            : '直接重置目前已提交的分頁（不經過 AI、不花 Token）'));
+    }
+    remoteStartBtn.disabled = egoMissing || !remoteStatus.ready || listening || active || resetting;
+    remoteStartBtn.title = egoMissing
+      ? '未偵測到 ego lite（ego-browser），遠端網頁控制目前無法使用'
+      : (active
+        ? '遠端控制進行中'
+        : (resetting
+          ? '正在重新調整遠端畫面'
+          : (listening ? '請先停止聆聽，再開始遠端控制' : (!remoteStatus.ready ? 'AI 尚未提交分頁' : ''))));
+    if (resetting && !egoMissing) {
+      remoteStatusEl.textContent = '正在重新調整遠端畫面…完成後請再按「開始遠端控制」。';
+      remoteStatusEl.className = 'yev-remote-status';
+    } else if (egoMissing) {
+      remoteStatusEl.textContent = '遠端網頁控制目前無法使用：未偵測到 ego lite（尚未安裝或不在預設安裝位置）。';
+      remoteStatusEl.className = 'yev-remote-status err';
+    } else if (active) {
+      remoteStatusEl.textContent = '遠端控制進行中…';
+      remoteStatusEl.className = 'yev-remote-status ok';
+    } else if (listening) {
+      remoteStatusEl.textContent = remoteStatus.ready
+        ? 'AI 已提交分頁；請先停止聆聽，才能開始遠端控制。'
+        : '聆聽中；停止聆聽後才能使用遠端控制。';
+      remoteStatusEl.className = 'yev-remote-status';
+    } else if (remoteStatus.ready) {
+      const title = remoteStatus.title ? '：' + remoteStatus.title : '';
+      remoteStatusEl.textContent = remoteStatus.adjusted
+        ? '畫面已重新調整完成' + title + '。請再按「開始遠端控制」。'
+        : 'AI 已提交分頁' + title + '。按「開始遠端控制」接管。';
+      remoteStatusEl.className = 'yev-remote-status ok';
+    } else if (remoteStatus.error) {
+      remoteStatusEl.textContent = remoteStatus.error;
+      remoteStatusEl.className = 'yev-remote-status err';
+    } else {
+      remoteStatusEl.textContent = '尚未有 AI 提交的分頁。';
+      remoteStatusEl.className = 'yev-remote-status';
+    }
+  }
+
+  function fillRemotePrompt() {
+    if (remoteStatus.egoInstalled === false) {
+      closePanel();
+      showToast('未偵測到 ego lite（ego-browser），無法使用遠端網頁控制。');
+      return false;
+    }
+    const ok = insertIntoPrompt(REMOTE_PROMPT_TEXT);
+    if (!ok) {
+      setStatus('找不到提示詞框，請先點一下 OpenCode 的提示詞框再試一次。', 'err');
+      showToast('找不到提示詞框，請先點一下 OpenCode 的提示詞框。');
+      return false;
+    }
+    closePanel();
+    showToast('已填入遠端控制提示詞，請自行送出。');
+    return true;
+  }
+
+  function startRemoteControl() {
+    if (remoteOpen || listening || remoteStatus.resetting || remoteStatus.egoInstalled === false) return false;
+    const api = window.__yehRemote;
+    if (!api || typeof api.open !== 'function' || !remoteStatus.ready) return false;
+    try { api.open(); } catch (_) {}
+    return true;
+  }
+
+  function resetRemoteControl() {
+    if (remoteStatus.resetting || remoteStatus.egoInstalled === false) return false;
+    const api = window.__yehRemote;
+    if (!api || typeof api.reset !== 'function' || !remoteStatus.ready) return false;
+    remoteStatus.resetting = true;
+    remoteStatus.adjusted = false;
+    remoteStatus.error = '';
+    renderRemote();
+    try {
+      Promise.resolve(api.reset()).then((res) => {
+        if (res && res.ok === false) {
+          remoteStatus.resetting = false;
+          remoteStatus.error = res.error || '重新調整畫面失敗，請回到對話請 AI 重新提交分頁。';
+          renderRemote();
+        }
+      }).catch(() => {
+        remoteStatus.resetting = false;
+        remoteStatus.error = '重新調整畫面失敗，請回到對話請 AI 重新提交分頁。';
+        renderRemote();
+      });
+    } catch (_) {
+      remoteStatus.resetting = false;
+      renderRemote();
+      return false;
+    }
+    return true;
+  }
+
+  window.addEventListener('yeh-remote-open', () => {
+    remoteOpen = true;
+    remoteStatus.open = true;
+    remoteStatus.adjusted = false;
+    if (listening) stopListening();
+    closePanel();
+    host.style.display = 'none';
+    renderRemote();
+  });
+  window.addEventListener('yeh-remote-close', () => {
+    remoteOpen = false;
+    remoteStatus.open = false;
+    host.style.display = '';
+    render();
+    renderRemote();
+    refreshRemoteUi();
+  });
+  window.addEventListener('yeh-remote-state', (ev) => {
+    const d = (ev && ev.detail) || {};
+    const prevTitle = remoteStatus.title;
+    remoteStatus.ready = !!d.ready;
+    remoteStatus.title = typeof d.title === 'string' ? d.title : '';
+    remoteStatus.error = typeof d.error === 'string' ? d.error : '';
+    remoteStatus.resetting = !!d.resetting;
+    remoteStatus.egoInstalled = d.egoInstalled !== false;
+    remoteStatus.egoVersion = typeof d.egoVersion === 'string' ? d.egoVersion : '';
+    if (!remoteStatus.ready) {
+      remoteStatus.adjusted = false;
+    } else if (remoteStatus.adjusted && prevTitle && remoteStatus.title && prevTitle !== remoteStatus.title) {
+      // A different page was submitted (or replaced) after the last reset.
+      remoteStatus.adjusted = false;
+    }
+    renderRemote();
+  });
+  window.addEventListener('yeh-remote-ended', (ev) => {
+    const d = (ev && ev.detail) || {};
+    if (d.message) showToast(d.message);
+  });
+  window.addEventListener('yeh-remote-reset-done', (ev) => {
+    const d = (ev && ev.detail) || {};
+    remoteStatus.resetting = false;
+    if (d.ok) {
+      remoteStatus.adjusted = true;
+      remoteStatus.error = '';
+      showToast('畫面已重新調整完成，請再按「開始遠端控制」。');
+    } else {
+      remoteStatus.adjusted = false;
+      if (d.error) {
+        remoteStatus.error = d.error;
+        showToast(d.error);
+      }
+    }
+    renderRemote();
+  });
+
   function render() {
     const ready = state === 'ready';
     const busy = state === 'downloading' || state === 'initializing' || state === 'probing' || state === 'cached';
@@ -2320,6 +2537,7 @@
       setStatus('模型就緒。', 'ok');
     }
     renderPush();
+    renderRemote();
   }
 
   // ---------- Worker ----------
@@ -2770,7 +2988,7 @@
   }
 
   async function startListening() {
-    if (collapsed || listening) return;
+    if (collapsed || listening || remoteOpen) return;
     if (state !== 'ready') {
       loadModelsFromCache();
       return;
@@ -2828,7 +3046,7 @@
   }
 
   function toggleListening() {
-    if (collapsed) return;
+    if (collapsed || remoteOpen) return;
     if (listening) stopListening();
     else startListening();
   }
@@ -2841,6 +3059,7 @@
     render();
     refreshPushUi();
     refreshRecoveryUi(true);
+    refreshRemoteUi();
     pushHeartbeatNow();
     if (state === 'cached') {
       startInit();
@@ -3245,6 +3464,7 @@
   // Keyboard shortcuts on desktop. Ignored entirely while the launcher is
   // collapsed (the line only expands on a tap).
   window.addEventListener('keydown', (ev) => {
+    if (remoteOpen) return;
     if (!ev.altKey || ev.ctrlKey || ev.metaKey) return;
     if (collapsed) return;
     const k = (ev.key || '').toLowerCase();
@@ -4505,8 +4725,12 @@
 
   // ---------- boot ----------
   if (updateBtn) updateBtn.addEventListener('click', () => { checkVoiceUpdate(true); });
+  if (remotePromptBtn) remotePromptBtn.addEventListener('click', () => { fillRemotePrompt(); });
+  if (remoteResetBtn) remoteResetBtn.addEventListener('click', () => { resetRemoteControl(); });
+  if (remoteStartBtn) remoteStartBtn.addEventListener('click', () => { startRemoteControl(); });
   mount();
   render();
+  refreshRemoteUi();
   registerPWA();
   setTimeout(() => { checkVoiceUpdate(false); }, 1200);
   ensureOpenCC().catch(() => null);
@@ -4600,5 +4824,11 @@
     collapsed: () => collapsed,
     stopListeningForTest: stopListening,
     viewport: () => viewportMetrics(),
+    // remote web control panel entries (overlay itself: window.__yehRemote)
+    remotePrompt: fillRemotePrompt,
+    remoteReset: resetRemoteControl,
+    remoteStart: startRemoteControl,
+    remoteRefresh: refreshRemoteUi,
+    remoteState: () => Object.assign({}, remoteStatus, { open: remoteOpen }),
   };
 })();

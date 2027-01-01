@@ -160,7 +160,7 @@
 
 <p>把這台電腦上的 <strong>OpenCode 網頁介面</strong>透過 OpenTunnel 變成一個公開的 HTTPS 網址，並且在瀏覽器裡加入<strong>語音輸入</strong>：手機或電腦打開公開網址就能用 OpenCode，按一下麥克風即可說話，文字會邊講邊顯示、停頓後自動定稿並插入 OpenCode 的提示詞框。語音辨識完全在手機／瀏覽器端以 WASM 執行，音訊不會上傳；不需要安裝 App、瀏覽器擴充功能或 Tampermonkey，也不必修改 OpenCode 的任何檔案。</p>
 
-<p class="meta">適用版本：v20261230a　｜　系統：Windows 10／11 64 位元　｜　作者：HsiupoYeh</p>
+<p class="meta">適用版本：v20270101a　｜　系統：Windows 10／11 64 位元　｜　作者：HsiupoYeh</p>
 
 <div class="markdown-alert markdown-alert-note">
 <p class="markdown-alert-title"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M0 8a8 8 0 1 1 16 0A8 8 0 0 1 0 8Zm8-6.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13ZM6.5 7.75A.75.75 0 0 1 7.25 7h1a.75.75 0 0 1 .75.75v2.75h.25a.75.75 0 0 1 0 1.5h-2a.75.75 0 0 1 0-1.5h.25v-2h-.25a.75.75 0 0 1-.75-.75ZM8 6a1 1 0 1 1 0-2 1 1 0 0 1 0 2Z"/></svg>注意</p>
@@ -179,7 +179,7 @@
 <h2 id="install">安裝</h2>
 
 <ol>
-  <li>執行 <code>YehOpenCodeVoice-Setup-v20261230a.exe</code>。出現「使用者帳戶控制」提示時按<strong>是</strong>。</li>
+  <li>執行 <code>YehOpenCodeVoice-Setup-v20270101a.exe</code>。出現「使用者帳戶控制」提示時按<strong>是</strong>。</li>
   <li>安裝畫面只有一頁：
     <ul>
       <li><strong>安裝位置</strong>：<code>C:\YehOpenCodeVoice</code> 顯示在編輯框裡，不能編輯；旁邊的「瀏覽」按鈕也不能按。所有程式、模型、設定、tunnel 資料與日誌都放在這個資料夾。</li>
@@ -206,6 +206,7 @@
 <tr><td><code>YehOpenCodeVoice.exe</code></td><td>主程式（控制台）；服務模式與 Tray 也是由它執行。</td></tr>
 <tr><td><code>Uninstall.exe</code></td><td>解除安裝程式。</td></tr>
 <tr><td><code>HOWTO.html</code></td><td>本使用手冊（就是您現在看的這一份）。</td></tr>
+<tr><td><code>doc\AI-REMOTE-CONTROL.md</code></td><td>AI 專用說明：遠端網頁控制的提交、收回流程與注意事項（給 AI 代理閱讀；使用者的「遠端控制提示詞」按鈕會請 AI 先讀這份）。</td></tr>
 <tr><td><code>licenses\THIRD-PARTY-NOTICES.txt</code></td><td>第三方軟體與模型的完整授權清單、來源聲明與授權全文：散布元件（Go 1.27.4、gorilla/websocket、lxn/walk、lxn/win、go-qrcode、golang.org/x/sys、govaluate、opencc-js、opencc-data、sherpa-onnx、ONNX Runtime、Silero VAD、SenseVoiceSmall／FunASR Model License v1.1、NSIS 3.13 與 Modern UI 2）與建置工具（Go 工具鏈、rsrc、NSIS makensis）分開盤點，另含本專案自身著作權與授權說明。</td></tr>
 <tr><td><code>models\sherpa\</code></td><td>語音模型檔（6 個檔案，約 256 MB）：SenseVoice int8 辨識模型＋ Silero VAD，由主機提供給瀏覽器下載一次。</td></tr>
 <tr><td><code>ads\</code></td><td>四張 16:9 預設廣告圖（<code>ad-320x180.png</code>、<code>ad-480x270.png</code>、<code>ad-640x360.png</code>、<code>ad-960x540.png</code>），供「驗證碼配對」的驗證頁顯示；可用同名 PNG 覆蓋替換。</td></tr>
@@ -290,6 +291,7 @@
 <tr><td><strong>檢查語音前端更新</strong></td><td>立即向主機確認語音前端內容指紋；有新版時更新瀏覽器快取並自動重新載入。平常開啟頁面或切回前景時也會自動檢查，正在聆聽時會等停止後再更新，不需要手動清除快取。</td></tr>
 <tr><td><strong>面板標題列</strong></td><td>最上方的「語音輸入 on-device」與右上角 <strong>✕</strong> 固定在面板頂端；往下捲動設定內容時標題列不會跟著捲走，隨時都能按 ✕ 關閉（桌機與手機都相同）。</td></tr>
 <tr><td><strong>完成通知（推播）區塊</strong></td><td>面板下方的「完成通知（iPhone／瀏覽器推播）」：<strong>訂閱推播</strong>（要求通知權限並向電腦主機訂閱 Web Push，也會給此裝置全新的 N 次額度；頁面載入或開啟面板時絕不會自動重新訂閱）、<strong>測試通知</strong>（請電腦主機立刻送一則測試推播，確認手機收得到；不扣也不補額度）、<strong>本機通知測試</strong>（不經推播，直接從這台手機／瀏覽器的 Service Worker 顯示一則通知，不扣也不補額度）、<strong>停用</strong>（按一下先跳出詢問窗：<strong>停用本裝置訂閱</strong>只取消這台的訂閱並從主機移除；<strong>停用所有裝置訂閱</strong>清空主機上全部訂閱，包含已移除或失效的殭屍訂閱，其他被清掉的裝置不會收到通知、也不會自動恢復，下次重新整理頁面後會顯示未訂閱並引導按「訂閱推播」重新訂閱；<strong>返回</strong>關閉詢問窗、什麼都不做。只要這台已訂閱，或主機上還有任何裝置訂閱（含殭屍訂閱），「停用」按鈕就能按）。狀態列會顯示尚未啟用／已啟用（含「此裝置推播額度：剩餘 X／N 次」與補滿、自動退訂規則）／權限被拒絕／主機金鑰已更新／已自動停用與原因，以及「上次手機回報」。狀態列下方另有一行「主機訂閱台數」，不論本機是否訂閱都會顯示主機目前共有幾台裝置已訂閱（0 台時顯示沒有裝置訂閱）。區塊最下方是「圖示與顏色」圖例（只在面板打開時出現、11px 小字、可換行不橫向捲動）：大圓球＋麥克風（未下載／檢查中、下載中、初始化中、就緒、聆聽中、說話中）、收合細線（未就緒、就緒、聆聽中、說話中）、右上圓點（已訂閱、未訂閱、已自動停用、通知權限被封鎖、狀態無法確認）。詳見下方「完成通知（推播）」。</td></tr>
+<tr><td><strong>遠端網頁控制區塊</strong></td><td>面板最下方的「遠端網頁控制」區塊（不佔主畫面）：<strong>遠端控制提示詞</strong>（可按時青色）只把標準提示詞填入 OpenCode 提示詞框，不會自動送出，因此按鈕本身不消耗 Token（內容為請 AI 使用本功能、提醒電腦必須先安裝 ego lite 且僅支援預設安裝位置、可用 <code>remote-control check</code> 檢查，並先閱讀 <code>C:\YehOpenCodeVoice\doc\AI-REMOTE-CONTROL.md</code>；您自行送出後由 AI 處理才會依模型計費）；<strong>重新調整畫面</strong>（可按時琥珀色）平常是灰色停用，AI 提交分頁並準備就緒後才可按，會直接收回同一個 Space／分頁的舊橋接、清除模擬、重新提交並重新載入（不經過 AI、不花 Token、不填提示詞），重置時遠端畫面自動關閉，完成後提示再按「開始遠端控制」；<strong>開始遠端控制</strong>（可按時藍色）平常是灰色停用，AI 提交分頁並準備就緒後才亮起，只綁定那一個分頁，按下才開啟全螢幕遠端畫面（不呼叫 AI、不消耗 Token；內建自訂瀏覽器控制列：上一頁／下一頁／重新整理與網址列）；<strong>三個按鈕不能按時一律是同一個灰色</strong>；<strong>語音聆聽中或重新調整中不可按</strong>；<strong>未安裝 ego lite（或不在預設安裝位置）時三個按鈕全部灰色停用，上方並顯示「未偵測到 ego lite」紅色警示，其餘語音與推播功能不受影響</strong>。進入遠端畫面會自動停止聆聽、釋放麥克風並隱藏語音介面，關閉後才恢復。詳見下方「遠端網頁控制」。</td></tr>
 <tr><td><strong>✕</strong></td><td>關閉面板（模型與聆聽狀態不變）。</td></tr>
 <tr><td><strong>尚未配對提示／圓圈驚嘆號</strong></td><td>只在主機已啟用「驗證碼配對」且此裝置尚未登入 OpenCode 時顯示（位於完成通知區塊上方）；功能未啟用或已配對時完全不顯示。按圓圈驚嘆號開啟「驗證碼配對」對話框：上方顯示靜態廣告圖，下方拖曳滑桿對到主機隨機顯示的目標點並放開，看到綠色勾勾與「驗證成功」後按「發送驗證碼」→ 到私人 Discord 頻道查看 6 位數驗證碼 → 輸入後按「驗證並取得配對連結」→ 顯示一次性配對連結與 QR Code（可複製連結、開啟連結或下載 QR Code 原圖，不自動跳轉）。</td></tr>
 <tr><td><strong>字幕膠囊</strong></td><td>聆聽中在提示詞框上方、大圓球正上方（與大圓球、按鈕共用同一條右緣）顯示的深色玻璃膠囊：左側四根動態聲波、模式標籤與辨識文字（最多 3 行）。讀寫模式為天空藍色系（標籤「讀寫模式」、提示「請開始說話…」）；指令模式為紫羅蘭色系（標籤「指令模式」、提示「請說指令…」）。<strong>短按</strong>切換讀寫模式↔指令模式（不中斷收音，切換時丟棄當下正在聽的那句）；<strong>長按 0.6 秒</strong>顯示／收起上方的六顆編輯按鈕（按住時底部有進度條；未滿 0.6 秒放開視為短按；按住後滑動超過約 12px 取消長按與短按）；電腦上聚焦時可按 Enter／空白鍵切換模式。指令或按鈕的結果會短暫顯示約 1.2 秒，之後回到模式提示。收合為細線、停止聆聽或非聆聽時與按鈕一起隱藏；只要沒有再長按收起六顆按鈕，下次開始聆聽固定回到讀寫模式並自動再顯示按鈕（記憶存在瀏覽器，重新整理頁面也有效）。</td></tr>
@@ -399,6 +401,41 @@
   <li>聲控編輯指令只在<strong>指令模式</strong>比對，且整句要符合（含允許的別名與口語前後綴）才觸發；近似說法在指令模式顯示「沒有這個指令」，在讀寫模式則照常插入文字（讀寫模式絕不執行指令，手動按浮動按鈕仍可用）。「刪除」只接受「刪除」「刪掉」；「恢復」才可撤銷上一個動作，「取消恢復」才是重做。複製文字若瀏覽器不允許自動寫入剪貼簿，會選取文字並提示手動複製。</li>
   <li>若瀏覽器不支援麥克風擷取、或權限被拒絕，面板會顯示錯誤訊息；請確認使用 HTTPS 公開網址，並在網址列的網站設定允許麥克風。</li>
 </ul>
+
+<h3 id="remote-control">遠端網頁控制（AI 把瀏覽器分頁交給您操作）</h3>
+
+<p>當 AI 用 ego lite（ego-browser）操作瀏覽器、遇到需要您親自處理的事情（例如登入帳號、輸入驗證碼、勾選同意）時，AI 可以把<strong>一個</strong>瀏覽器分頁暫時交給您。您不必走到電腦前：直接在這台手機／平板／電腦的 OpenCode 網頁版上接管那個分頁，完成後再讓 AI 收回。</p>
+<p><strong>使用需求：</strong>這台電腦<strong>必須先安裝 ego lite</strong>（內含 <code>ego-browser</code>）並完成首次設定，AI 才能操作瀏覽器分頁並使用本功能；<strong>目前已測試版本為 ego lite 0.6.6.32</strong>（其他版本未實測，不保證可用）。<strong>ego lite 只能安裝在官方安裝程式的預設安裝位置</strong>，<strong>不接受可攜版或其他自訂路徑</strong>（即使 PATH 裡有 <code>ego-browser</code> 也不會被採用）。不確定是否已安裝時，可在命令提示字元執行 <code>YehOpenCodeVoice.exe remote-control check</code> 檢查：顯示「已安裝 ego lite 版本：路徑」（例如「已安裝 ego lite 0.6.6.32：<code>…\ego-browser.exe</code>」）且離開碼為 0 代表已安裝；離開碼 1 代表找不到，請先安裝官方 ego lite 至預設位置後再試。未安裝時提交分頁會失敗並出現「找不到 ego-browser…」的錯誤。</p>
+<p><strong>沒安裝 ego lite 會怎樣？</strong>只有<strong>遠端網頁控制</strong>無法使用，其他功能（語音輸入、推播、配對等）完全不受影響。語音設定面板的「遠端網頁控制」區塊會直接顯示紅色警示<strong>「未偵測到 ego lite（ego-browser）…遠端網頁控制目前無法使用」</strong>，且「遠端控制提示詞」「重新調整畫面」「開始遠端控制」三個按鈕<strong>一律保持灰色停用</strong>（不會亮起青／琥珀／藍色）。安裝官方 ego lite 至預設位置後，重新整理 OpenCode 網頁即可恢復使用。</p>
+<p><strong>ego lite 來源與授權提醒：</strong>ego lite 由 <strong>Citro Labs Pte. Limited</strong> 提供（官網 <a href="https://lite.ego.app">https://lite.ego.app</a>、GitHub <code>citrolabs/ego-lite</code>）。YehOpenCodeVoice <strong>不包含、不內嵌、不散布</strong> ego lite 或 <code>ego-browser</code>，只透過您自行安裝的 <code>ego-browser.exe</code> 官方介面操作；與 Citro Labs 沒有關聯、合作或背書關係。GitHub 公開倉庫（<code>ego-browser</code> skill、外掛與文件）為 MIT License；<strong>桌面瀏覽器本體是獨立免費下載，適用 Citro Labs 服務條款</strong>（<a href="https://lite.ego.app/terms">https://lite.ego.app/terms</a>；目前載明免費、設計用途為個人及非商業使用，未來可能推出付費方案或修改條款，且對第三方工具存取另有規範）。<strong>本工具僅提醒，不保證 ego lite 是否可商用或未來是否仍免費；是否可商用由 Citro Labs 依其最新條款決定，商用前請自行參閱官方條款或洽 Citro Labs。</strong></p>
+
+<ol>
+  <li><strong>請 AI 提交分頁</strong>：在 OpenCode 提示詞框按語音面板最下方的<strong>「遠端控制提示詞」</strong>按鈕，會填入「請使用 YehOpenCodeVoice 內建的遠端網頁控制功能，將目前的瀏覽器分頁提交控制權給我。使用前必須已安裝 ego lite（ego-browser；僅支援安裝在預設安裝位置，不接受可攜版或其他自訂路徑；目前已測試版本：ego lite 0.6.6.32），否則無法使用。可用「YehOpenCodeVoice.exe remote-control check」檢查 ego 是否已安裝。操作方式請先閱讀 AI 專用說明檔：C:\YehOpenCodeVoice\doc\AI-REMOTE-CONTROL.md。」（<strong>不會自動送出</strong>，請自行按 OpenCode 的送出按鈕；按鈕本身不消耗 Token，送出後由 AI 處理才依模型計費）。AI 讀完說明後會準備分頁並提交；您也可以自己告訴 AI 要交出哪個分頁。</li>
+  <li><strong>等待按鈕亮起</strong>：AI 提交後約需數秒準備，語音面板「開始遠端控制」按鈕在就緒前是灰色，旁邊會顯示狀態；就緒後才會亮起。一次只會有一個待接管分頁，AI 再次提交會取代上一個。</li>
+  <li><strong>畫面卡住或想重新來過</strong>：就緒後可按面板的<strong>「重新調整畫面」</strong>，不必找 AI、不花 Token：外掛會直接收回同一個 Space／分頁、清除模擬、重新提交並重新載入；重置時遠端畫面自動關閉，完成後面板提示「畫面已重新調整完成，請再按『開始遠端控制』」。若分頁已被關閉，面板會顯示錯誤，請回對話請 AI 重新提交。</li>
+  <li><strong>開始遠端控制</strong>：長按麥克風 0.6 秒開啟設定面板，往下找到「遠端網頁控制」，按<strong>「開始遠端控制」</strong>。若正在聆聽語音，按鈕不可按，請先停止聆聽；按下後會自動停止聆聽、關閉麥克風並隱藏整個語音介面，同時開啟全螢幕遠端畫面（遮住設定頁與 OpenCode 內容，底層不能捲動或點擊）。</li>
+  <li><strong>操作分頁</strong>：畫面是手機感外框內固定的 390×844 直向手機畫面（手機上盡量貼合全寬，平板／電腦置中並自動縮放）。可直接點擊、拖曳滑動、用滾輪捲動；點一下畫面後可用鍵盤輸入文字（Enter、Backspace、Tab、Esc、Delete、方向鍵、Home、End 與中文輸入法組字皆支援），輸入內容會原樣送到那個分頁。頂部工具列下方另有<strong>自訂瀏覽器控制列</strong>：<strong>‹ 上一頁</strong>、<strong>› 下一頁</strong>、<strong>⟳ 重新整理</strong>按鈕與<strong>網址列</strong>，可查看目前頁面網址，也可輸入網址後按 Enter 前往（未填 https:// 會自動補上；localhost／127.0.0.1 自動用 http://）。分頁在您接管期間會切換成手機模擬（390×844、觸控、行動版網頁）並重新載入，因此可能看到行動版版面。畫面為了省頻寬會以較低解析度（390×844、最高約 8 fps、只在頁面變動時更新）串流，文字偏軟是正常現象。</li>
+  <li><strong>完成</strong>：操作完成後按上方工具列的<strong>「完成」</strong>關閉遠端畫面（語音介面恢復）。這只關閉您的檢視，分頁仍保持手機模擬；請告訴 AI 已完成，讓 AI 收回分頁。AI 收回後會清除手機模擬、還原桌面版並重新載入分頁；按鈕也會恢復灰色。</li>
+</ol>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr><th>項目</th><th>說明</th></tr>
+</thead>
+<tbody>
+<tr><td><strong>頁目標題與連線狀態</strong></td><td>遠端畫面頂部工具列顯示目前分頁標題、連線狀態（連線中／已連線／重新連線中／已結束等）與「完成」按鈕。</td></tr>
+<tr><td><strong>自訂瀏覽器控制列</strong></td><td>工具列下方有「‹ 上一頁」「› 下一頁」「⟳ 重新整理」按鈕與可編輯的網址列：網址列顯示目前頁面網址並隨分頁導覽更新；輸入網址後按 Enter（手機鍵盤的前往鍵）即可前往，未填 scheme 會自動補上 <code>https://</code>（<code>localhost</code>／<code>127.0.0.1</code> 補 <code>http://</code>），<code>javascript:</code>、<code>data:</code>、<code>file:</code> 等會被拒絕。上一頁／下一頁依實際瀏覽歷史自動啟用或停用；分頁沒連線時按鈕為灰色。網址只顯示在您的檢視器，不寫入日誌。</td></tr>
+<tr><td><strong>手機軟鍵盤</strong></td><td>在手機上點遠端頁面的編輯框（例如 Gemini 輸入區）而開啟軟鍵盤時，整支手機外框會自動縮小到鍵盤上方，輸入區不會被鍵盤遮住；鍵盤關閉後恢復原狀。排版以 <code>window.visualViewport</code> 為準，鍵盤動畫結束後會再重算一次。</td></tr>
+<tr><td><strong>重新調整畫面</strong></td><td>直接重置目前已提交的分頁（收回舊橋接 → 清除模擬 → 重新提交同一 Space／分頁 → 重新載入並套用手機模擬），不經過 AI、不花 Token、不填提示詞；重置期間按鈕顯示「重新調整中…」並防止連按，遠端畫面若開著會自動關閉；完成後再按「開始遠端控制」即可取得新畫面。分頁已不存在時會顯示錯誤。</td></tr>
+<tr><td><strong>語音互斥</strong></td><td>語音聆聽中「開始遠端控制」不可按；進入遠端畫面時自動停止聆聽、釋放麥克風並隱藏語音 UI（含麥克風、字幕、面板），關閉遠端畫面後才恢復。遠端畫面開啟時 Alt+V／Alt+M 等語音快捷鍵無效。</td></tr>
+<tr><td><strong>自動結束的情況</strong></td><td>分頁被關閉、Space 結束、AI 再次提交其他分頁、準備逾時（約 25 秒）或 YehOpenCodeVoice 停止時，待接管狀態會自動清除；遠端畫面會顯示已結束並自動關閉，按鈕恢復灰色。</td></tr>
+<tr><td><strong>隱私</strong></td><td>遠端畫面與您的輸入<strong>不會</strong>寫入日誌或任何存檔；日誌只記狀態變化（提交、就緒、收回、使用者要求重新調整遠端畫面、逾時、分頁關閉），不記網址、畫面、按鍵或輸入的文字（自訂網址列顯示的網址也只在您的檢視器與本機引擎之間傳送，不寫入日誌）。畫面與輸入走 OpenCode 網頁版本來的同一個 HTTPS 通道與登入驗證，不另開連接埠，也不需要安裝新套件。</td></tr>
+<tr><td><strong>限制</strong></td><td>一次只綁定一個分頁，沒有分頁切換清單；自訂瀏覽器控制列只有上一頁、下一頁、重新整理與網址列（沒有書籤、下載、分頁列或擴充功能）；不支援檔案上傳／下載、剪貼簿讀取、音訊、旋轉或改變畫面尺寸；不做密碼管理、不會清除登入按鈕、不會自動偵測您是否完成、也不會自動彈出遠端畫面。</td></tr>
+<tr><td><strong>AI 專用說明</strong></td><td>安裝目錄下的 <code>doc\AI-REMOTE-CONTROL.md</code> 說明 AI 如何用 <code>remote-control submit</code>／<code>reclaim</code>／<code>check</code> 提交、收回與檢查 ego lite、逾時與常見錯誤處理。</td></tr>
+</tbody>
+</table>
+</div>
 
 <h2 id="find-url">不開控制台查詢公開網址</h2>
 
@@ -700,6 +737,14 @@
 <tr><td>手機／電腦收不到完成通知</td><td>依序確認：① 瀏覽器推播限制：iPhone 建議 iOS 18.4 以上（iOS 16.4～18.3 可用但不穩定，低於 16.4 收不到通知），必須在「加入主畫面」模式（PWA）下<strong>從主畫面圖示開啟</strong>（Safari 分頁收不到）；② iPhone「設定 → 通知 → YehOpenCodeVoice（或 OpenCode 語音輸入）」允許通知並關閉專注模式／排程摘要；③ 原地按住麥克風 0.6 秒開啟面板，完成通知區塊顯示已啟用、右上角圓點為綠色（橘色＝已因額度用完 12 小時無互動自動停用，請按「訂閱推播」重新啟用；紅色＝通知權限被封鎖；灰色空心＝主機未連線或狀態未知），並確認「此裝置推播額度」不是剩 0 次（剩 0 次時開啟頁面或點開任一則通知就會補滿）；④ 先按「本機通知測試」：看得到就代表手機允許顯示、問題在推播送達；⑤ 按「測試通知」後看面板「上次手機回報」：有顯示已收到並顯示代表正常，顯示失敗請依錯誤訊息檢查通知權限；⑥ 到電腦 <code>logs\voice-YYYY-MM-DD.log</code> 看推播除錯紀錄（訂閱新增／更新、取消訂閱、額度用完／補滿／自動停用、被拒絕的手機回報或點擊回報、送出結果與 <code>apns-id</code>）；若 log 有「已送到 …push.apple.com（格式=declarative …）」與 apns-id 但手機端未顯示，代表 Apple 已接受但手機端未顯示（平台或系統設定問題，可先按「停用」再按「訂閱推播」重新訂閱，或移除主畫面圖示重新加入）；⑦ 若顯示「主機的推播金鑰已更新」或訂閱失效，再按一次「訂閱推播」；⑧ 若顯示「OpenCode 事件監聽尚未連線」，稍候或重新整理頁面／重新啟動通道（控制台停止→啟動）。</td></tr>
 <tr><td>按「訂閱推播」沒跳出允許通知的視窗，或狀態顯示通知權限已被拒絕</td><td>iPhone 請先加入主畫面並從主畫面開啟，再按一次「訂閱推播」。若曾按「不要」，到 iPhone「設定 → 通知 → YehOpenCodeVoice」改為允許後重新整理頁面再試。Android Chrome／電腦請點網址列左側的網站設定圖示，把「通知」改為允許後重新整理。</td></tr>
 <tr><td>完成通知會外洩提示詞或回覆內容嗎？</td><td>不會。通知只含固定標題「OpenCode」與固定內文（「✅ 任務完成」「❌ 執行失敗」「💬 請回答問題」或測試文字），不含對話標題、提示詞或回覆，並以裝置公鑰加密；提示詞與回覆完整內容只存在你的電腦與 OpenCode。</td></tr>
+<tr><td>「開始遠端控制」按鈕一直是灰色不能按</td><td>依序確認：① AI 是否已用 <code>remote-control submit</code> 提交分頁並準備就緒（就緒前是灰色，旁邊會顯示狀態；約 25 秒未連上會逾時）；② 是否正在聆聽語音或正在重新調整畫面（皆不可按，請先停止聆聽或等候完成）；③ 分頁是否已被關閉、Space 是否已結束，或 AI 已收回／改交其他分頁；④ 引擎是否正在執行（控制台或服務需啟動）。</td></tr>
+<tr><td>按了「重新調整畫面」後顯示分頁不存在或失敗</td><td>該分頁可能已被關閉或 Space 已結束；請回到對話請 AI 確認分頁後重新 <code>submit</code>。若只是畫面卡住，等面板顯示「畫面已重新調整完成」再按「開始遠端控制」。</td></tr>
+<tr><td>手機軟鍵盤遮住遠端輸入區</td><td>已內建鍵盤感知排版：鍵盤開啟時整支手機外框會自動縮小到鍵盤上方。若仍被遮住，請確認瀏覽器已載入最新版語音前端（重新整理頁面）並關閉再重開鍵盤一次。</td></tr>
+<tr><td>遠端畫面看不到網址列或上一頁／下一頁</td><td>遠端畫面頂部工具列下方已內建「自訂瀏覽器控制列」：‹ 上一頁、› 下一頁、⟳ 重新整理與可編輯網址列。若沒看到，請重新整理 OpenCode 頁面以載入新版語音前端；按鈕為灰色代表目前沒有可用的上一頁／下一頁，或分頁尚未連線。</td></tr>
+<tr><td>網址列輸入後沒反應</td><td>請確認分頁已連線（狀態顯示「已連線」），且網址為 http:// 或 https://（可只輸入網域名稱，會自動補 https://；<code>localhost</code>／<code>127.0.0.1</code> 會補 http://）；<code>javascript:</code>、<code>data:</code>、<code>file:</code> 等會被拒絕。</td></tr>
+<tr><td>設定面板顯示「未偵測到 ego lite」，或按下「遠端控制提示詞」後 AI 說找不到 ego-browser／無法提交分頁</td><td>遠端網頁控制<strong>必須先安裝 ego lite</strong>（內含 <code>ego-browser</code>）並完成首次設定；目前已測試版本為 <strong>ego lite 0.6.6.32</strong>。<strong>ego lite 只能安裝在官方安裝程式的預設安裝位置，不接受可攜版或其他自訂路徑。</strong>未安裝時只有遠端區塊停用（三個按鈕保持灰色並顯示紅色警示），語音與推播等功能不受影響。可執行 <code>YehOpenCodeVoice.exe remote-control check</code> 檢查（離開碼 0 已安裝、1 找不到）；請先安裝官方 ego lite 至預設位置並確認可正常開啟分頁後，<strong>重新整理 OpenCode 網頁</strong>，再按「遠端控制提示詞」請 AI 提交。</td></tr>
+<tr><td>遠端畫面看不到分頁、一直連線中或自動關閉</td><td>確認電腦上的 ego lite 分頁仍開著、AI 沒有關閉或改交其他分頁；網路不穩時會自動重新連線；若顯示「已結束」（AI 收回、分頁關閉、Space 結束或逾時）請關閉後重新請 AI 提交。遠端畫面只綁定提交的那一個分頁。</td></tr>
+<tr><td>遠端畫面文字有點模糊</td><td>正常現象。為了節省行動網路與 tunnel 頻寬，畫面固定以 390×844、JPEG 品質約 55、最高約 8 fps 串流，只在頁面變動時送出；足以看清頁面並完成登入等操作，解析度不再往上升。</td></tr>
 <tr><td>想用自己的網域或改站台設定</td><td>本程式只負責把 OpenCode 透過 OpenTunnel 公開並注入語音前端；OpenTunnel 的網域與 OpenCode 本身的設定都不會自動修改。公開 route 固定使用 <code>yeh-voice</code>。</td></tr>
 <tr><td>Windows 防火牆跳出是否允許網路存取</td><td>不需要開放。本程式不會新增防火牆規則，對外 HTTPS 由 OpenTunnel 公開橋接提供，本機閘道只監聽 <code>127.0.0.1</code>；若出現要求允許防火牆的提示，屬於不正常的警告，請勿開放。</td></tr>
 <tr><td>升級後公開網址變成 <code>yeh-voice</code>，手機要重新配對嗎？</td><td>要。route 改為 <code>yeh-voice</code> 後網址不同（不同 origin），舊網址的 cookie、PWA 主畫面圖示與推播訂閱都會失效；請用新網址重新配對手機、重新加入主畫面並重新按「訂閱推播」。模型可先在舊網址匯出單一 <code>.zip</code>，再到新網址匯入，免重新下載。</td></tr>
@@ -721,7 +766,7 @@
 <tr><th>命令</th><th>用途</th></tr>
 </thead>
 <tbody>
-<tr><td><code>YehOpenCodeVoice-Setup-v20261230a.exe /S</code></td><td>靜默安裝，使用預設值：固定安裝到 <code>C:\YehOpenCodeVoice</code>、建立桌面捷徑、不啟用服務、不開啟控制台。目標資料夾必須不存在或完全空白；否則中止不安裝（離開碼 <code>2</code>）。</td></tr>
+<tr><td><code>YehOpenCodeVoice-Setup-v20270101a.exe /S</code></td><td>靜默安裝，使用預設值：固定安裝到 <code>C:\YehOpenCodeVoice</code>、建立桌面捷徑、不啟用服務、不開啟控制台。目標資料夾必須不存在或完全空白；否則中止不安裝（離開碼 <code>2</code>）。</td></tr>
 <tr><td><code>"C:\YehOpenCodeVoice\Uninstall.exe" /S</code></td><td>靜默解除安裝，同樣會刪除整個安裝資料夾。</td></tr>
 <tr><td><code>YehOpenCodeVoice.exe --version</code></td><td>顯示版本。</td></tr>
 <tr><td><code>YehOpenCodeVoice.exe --tray</code></td><td>只顯示 Tray 圖示、不跳出控制台（登入自動顯示 Tray 時使用）。若 Windows 服務已停用或移除，會直接結束，不會出現 Tray。</td></tr>
@@ -731,6 +776,10 @@
 <tr><td><code>YehOpenCodeVoice.exe --pair</code></td><td>在命令提示字元直接印出目前公開網址的一次性配對連結與終端 QR Code，並寫入 <code>C:\YehOpenCodeVoice\pair-url.txt</code>（需通道已在執行中）。</td></tr>
 <tr><td><code>YehOpenCodeVoice.exe --download-models</code></td><td><strong>開發者手動復原工具（不屬於建置流程）</strong>：從 GitHub 官方 release 下載 sherpa-onnx v2.0.4 WASM 模型包（約 159 MB）並解壓到 <code>models\sherpa</code>；已就緒時不重下，加 <code>--force</code> 可強制重新下載。建置時 <code>build.bat</code> 只檢查六個模型檔存在且大小達門檻，不會呼叫此工具下載模型。一般使用者不需要執行；安裝包已內含模型，缺模型時請重新安裝本程式。</td></tr>
 <tr><td><code>YehOpenCodeVoice.exe --run</code></td><td>前景引擎模式（不開控制台，日誌寫入當日的 <code>logs\voice-YYYY-MM-DD.log</code>）；主要供測試與除錯使用。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe remote-control submit --space &lt;Space ID 或名稱&gt; --page &lt;p1&gt;</code></td><td><strong>給 AI 使用的遠端網頁控制指令</strong>：提交單一 ego lite 分頁給使用者接管（切成 390×844 手機模擬並啟動橋接）。不啟動控制台，只與執行中的 YehOpenCodeVoice 溝通。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe remote-control reclaim</code>／<code>YehOpenCodeVoice.exe remote-control check</code></td><td><code>reclaim</code>：收回分頁並還原桌面版。<code>check</code>：<strong>檢查 ego lite（ego-browser）是否已安裝在預設安裝位置並顯示版本</strong>（離開碼 0 已安裝、1 找不到；不需要 YehOpenCodeVoice 正在執行）。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe remote-control reclaim</code></td><td>收回分頁、清除待接管狀態、清除手機模擬、還原 User-Agent 並重新載入分頁；沒有待接管分頁時也成功。</td></tr>
+<tr><td><code>YehOpenCodeVoice.exe remote-control --help</code></td><td>印出遠端網頁控制指令摘要。完整說明見 <code>doc\AI-REMOTE-CONTROL.md</code>。</td></tr>
 </tbody>
 </table>
 </div>
@@ -739,7 +788,7 @@
 
 <hr>
 
-<p class="meta">YehOpenCodeVoice v20261230a　｜　HsiupoYeh　｜　2026-12-30</p>
+<p class="meta">YehOpenCodeVoice v20270101a　｜　HsiupoYeh　｜　2027-01-01</p>
 
 </article>
 </body>

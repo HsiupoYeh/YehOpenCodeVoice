@@ -10,15 +10,16 @@
  * fast and still updates in the background. The SHELL name does not need to
  * change when an embedded JS file changes.
  */
-const SHELL = 'yeh-opencode-voice-shell-v20261227a1';
+const SHELL = 'yeh-opencode-voice-shell-v20270101a1';
 const SHELL_FILES = [
   '/__voice/voice.js',
+  '/__voice/remote.js',
   '/__voice/sherpa-worker.js',
   '/__voice/opencc-cn2t.js',
   '/__voice/manifest.webmanifest',
   '/__voice/icon.svg',
 ];
-const NETWORK_FIRST = ['/__voice/voice.js', '/__voice/sherpa-worker.js'];
+const NETWORK_FIRST = ['/__voice/voice.js', '/__voice/remote.js', '/__voice/sherpa-worker.js'];
 
 function shellUrl(path) {
   return new URL(path, self.location.origin).href;

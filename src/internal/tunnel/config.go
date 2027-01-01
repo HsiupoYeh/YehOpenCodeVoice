@@ -16,7 +16,7 @@ const (
 	// product version: CLI --version, GUI title/About, startup logs and
 	// /__voice/ping). It is managed independently from module and
 	// third-party versions.
-	Version = "v20261230a"
+	Version = "v20270101a"
 	// OpenTunnelVersion is the OpenTunnel module version (User-Agent,
 	// clientInfo and tunnel startup log). Bump it only when the OpenTunnel
 	// module changes; product-only releases keep the previous value.

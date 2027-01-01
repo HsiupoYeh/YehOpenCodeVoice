@@ -4,16 +4,16 @@ Third-Party Software and Model Notices
 ================================================================
 
 Product Name : YehOpenCodeVoice
-Version      : v20261230a
+Version      : v20270101a
 Author       : HsiupoYeh
-Last Updated : 2026-12-28
+Last Updated : 2027-01-01
 
 ================================================================
 1. Third-Party Component Summary
 ================================================================
 
 This inventory was checked against the components actually built and
-distributed for v20261230a: YehOpenCodeVoice.exe, its embedded web assets
+distributed for v20270101a: YehOpenCodeVoice.exe, its embedded web assets
 and opencc dictionary, models\sherpa, and the NSIS Setup/Uninstall
 executables. Build-time tools that are not themselves redistributed are
 listed separately in 1.2. Each component keeps its own independent version;
@@ -135,7 +135,43 @@ License : zlib/libpng (COPYING; includes bzip2 license and Common Public License
 Source  : https://nsis.sourceforge.io/
 Purpose : Compiles installer\YehOpenCodeVoice.nsi and creates the Setup executable. makensis.exe and makensisw.exe are not redistributed; the generated Setup and Uninstall executables embed NSIS runtime components listed in [14] and [15].
 
-================================================================
+=----------------------------------------------------------------
+1.3 External optional dependency (NOT distributed with YehOpenCodeVoice)
+----------------------------------------------------------------
+
+This item is NOT included in, bundled with, embedded in, or redistributed
+by YehOpenCodeVoice (neither the installer, the EXE, nor the backup ZIP).
+It is an optional, user-installed external browser that the remote web
+control feature calls through its official CLI interface when present.
+No files, code, or license texts of this item are shipped by this product.
+
+[E01] ego lite / ego-browser
+Vendor  : Citro Labs Pte. Limited
+Version : 0.6.6.32 (tested version; user installs separately)
+Source  : https://lite.ego.app/  (GitHub: https://github.com/citrolabs/ego-lite)
+License : The public GitHub repository (ego-browser skill, plugins and
+          documentation) is released under the MIT License
+          (Copyright (c) 2026 CitroLabs). The ego lite desktop browser
+          itself is a separate, free download and is governed by the
+          Citro Labs Terms of Service (https://lite.ego.app/terms,
+          last updated May 25, 2026), not by the MIT License.
+Terms   : As of 2027-01-01 the Terms of Service state that the services
+          "are currently provided free of charge", that paid features or
+          subscription plans may be introduced in the future, and that
+          the services "are designed for your personal and non-commercial
+          use". The Terms also contain restrictions on accessing the
+          services via third-party software or systems not developed,
+          authorized, or licensed by Citro. Whether ego lite may be used
+          commercially, and whether it remains free, is determined solely
+          by Citro Labs and its then-current terms.
+Relation: YehOpenCodeVoice is not affiliated with, sponsored by, or
+          endorsed by Citro Labs. This product only reminds users of the
+          above; it makes no warranty or representation about ego lite's
+          license, commercial usability, availability, or fitness.
+          Users must review the official terms themselves, and should
+          contact Citro Labs before any commercial use.
+
+===============================================================
 2. Full License Texts and Copyright Notices
 ================================================================
 

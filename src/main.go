@@ -10,6 +10,7 @@ import (
 	"yehopencodevoice/internal/app"
 	"yehopencodevoice/internal/engine"
 	"yehopencodevoice/internal/opencode"
+	"yehopencodevoice/internal/remotecontrol"
 	"yehopencodevoice/internal/service"
 	"yehopencodevoice/internal/tunnel"
 )
@@ -146,6 +147,13 @@ func main() {
 			attachConsole()
 			runPairCLI(paths)
 			return
+
+		case "remote-control":
+			// AI-facing CLI for the remote web control plugin. It never starts
+			// the GUI or the engine; it talks to the running engine over
+			// loopback using the token file written on startup.
+			attachConsole()
+			os.Exit(remotecontrol.RunCLI(os.Args[2:], paths))
 
 		case "--run":
 			_ = tunnel.EnsureDirs(paths)

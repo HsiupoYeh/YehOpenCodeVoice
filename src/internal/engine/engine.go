@@ -19,6 +19,7 @@ import (
 	"yehopencodevoice/internal/opencode"
 	"yehopencodevoice/internal/push"
 	"yehopencodevoice/internal/recovery"
+	"yehopencodevoice/internal/remotecontrol"
 	"yehopencodevoice/internal/tunnel"
 )
 
@@ -174,22 +175,33 @@ func (e *Engine) Start(ctx context.Context) error {
 			return p.URL, p.ExpiresIn, nil
 		},
 	})
+	remoteSvc := remotecontrol.New(remotecontrol.Options{
+		DataDir: filepath.Join(e.paths.Root, "data", "remote-control"),
+		Session: func(r *http.Request) bool { return opencodeAuthorized(r, upstream) },
+		Logf:    e.logf,
+	})
 	gw, err := gateway.New(gateway.Config{
 		Listen:          gatewayAddr,
 		UpstreamURL:     upstream,
 		ModelsDir:       ModelsDir(e.paths),
 		PushHandler:     pushHandler,
 		RecoveryHandler: recoverySvc.Handler(),
+		RemoteHandler:   remoteSvc.Handler(),
 		Logf:            e.logf,
 	})
 	if err != nil {
+		remoteSvc.Close()
 		e.setErr(err)
 		return err
 	}
 	if err := gw.Start(); err != nil {
+		remoteSvc.Close()
 		err = fmt.Errorf("無法監聽本機閘道 %s：%w", gatewayAddr, err)
 		e.setErr(err)
 		return err
+	}
+	if err := remoteSvc.Publish(gw.Addr()); err != nil {
+		e.logf("提醒：遠端網頁控制的本機控制資訊寫入失敗（%v）；AI 指令可能無法連線", err)
 	}
 	e.logf("本機閘道已啟動：http://%s → %s", gw.Addr(), upstream)
 	if rs, rerr := recovery.LoadFile(recoveryPath); rerr != nil {
@@ -224,6 +236,7 @@ func (e *Engine) Start(ctx context.Context) error {
 	go func() {
 		defer close(done)
 		runErr := runner.Run(ctx)
+		remoteSvc.Close()
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		_ = gw.Shutdown(shutdownCtx)
 		cancel()

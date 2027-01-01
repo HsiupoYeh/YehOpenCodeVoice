@@ -531,13 +531,22 @@ func (g *gui) build() error {
 	_ = historyEdit.SetReadOnly(true)
 	historyEdit.SetMaxLength(maxLogChars)
 	_ = historyEdit.SetText("YehOpenCodeVoice 更新紀錄\r\n\r\n" +
+		"v20270101a\r\n" +
+		"- 遠端網頁控制：新增 `internal/remotecontrol` 與 `/__voice/remote/*`（狀態、一次性票證、WebSocket 畫面串流與輸入、AI 用本機 CLI 端點）。AI 以 `YehOpenCodeVoice.exe remote-control submit --space <Space> --page <p1>` 提交單一 ego lite 分頁、以 `remote-control reclaim` 收回；說明文件 `doc\\AI-REMOTE-CONTROL.md` 隨安裝程式安裝到 `C:\\YehOpenCodeVoice\\doc\\`。\r\n" +
+		"- 語音設定面板新增「遠端網頁控制」區塊：「遠端控制提示詞」按鈕把標準提示詞填入 OpenCode 提示詞框（不自動送出，按鈕本身不消耗 Token；自行送出後由 AI 處理才依模型計費）；「重新調整畫面」按鈕在 AI 提交分頁就緒後才可按，免經過 AI、不花 Token 直接收回舊橋接、重新提交同一 Space／分頁並重新啟動橋接（重置時遠端畫面自動關閉，完成後提示再按「開始遠端控制」；分頁已不存在時顯示錯誤）；「開始遠端控制」按鈕在 AI 提交分頁就緒前為灰色，就緒後才可按（不呼叫 AI、不消耗 Token），且語音聆聽中不可按。三個按鈕可按時分別以青（遠端控制提示詞）、琥珀（重新調整畫面）、藍（開始遠端控制）色調區分角色，不能按時一律同一個灰色。遠端控制提示詞的標準提示詞與使用文件（HOWTO、README、AI-REMOTE-CONTROL.md）都明載使用需求：必須先安裝 ego lite（ego-browser），且只支援官方安裝程式的預設安裝位置、不接受可攜版或其他自訂路徑，目前已測試版本為 ego lite 0.6.6.32。新增 `remote-control check` 子指令：不需提交分頁即可檢查 ego lite 是否已安裝於預設位置並顯示版本（離開碼 0 已安裝、1 找不到）；`locateEgoBrowser` 改為只認預設安裝位置（不再採用 PATH 上的 ego-browser，避免可攜版被誤用），`YEHOPENCODEVOICE_EGO_BROWSER` 僅保留為開發測試覆寫。`/__voice/remote/status` 新增 `egoInstalled`／`egoVersion`：未安裝 ego lite（或不在預設位置）時只有遠端功能停用，面板「遠端網頁控制」區塊顯示紅色警示「未偵測到 ego lite（ego-browser）…」並將三個遠端按鈕一律灰色停用，引擎啟動只記一筆狀態日誌，語音與推播等其他功能不受影響；安裝後重新整理頁面即恢復。文件並加入 ego lite 來源與授權提醒：由 Citro Labs Pte. Limited 提供（官網 https://lite.ego.app、GitHub citrolabs/ego-lite），本工具未隨附或散布、與其無關聯或背書；GitHub 倉庫為 MIT、桌面瀏覽器本體適用 Citro Labs 服務條款（目前免費、設計為個人與非商業用途、可能變動），是否可商用由 Citro Labs 決定，本工具僅提醒不保證。\r\n" +
+		"- 遠端畫面：全螢幕不透明覆蓋圖層、上方精簡工具列（頁目標題、連線狀態、完成）與手機感外框；自訂瀏覽器控制列提供「上一頁」「下一頁」「重新整理」按鈕與可編輯網址列（顯示目前頁面網址，輸入網址按 Enter 前往，自動補上 https://、localhost／127.0.0.1 補 http://，拒絕 javascript:／data:／file: 等危險 scheme；上一頁／下一頁依瀏覽歷史位置自動啟用或停用；網址只傳給已配對的檢視器、不寫入日誌）。固定 390×844 直向手機模擬畫面以 CSS transform 縮放，座標換算回 0～390／0～844。JPEG 390×844、DPR 1、品質 55、最高 8 fps，只在頁面變動且使用者檢視時才送、只留最新畫面不排隊。\r\n" +
+		"- 遠端畫面鍵盤感知排版：以 `window.visualViewport` 的 height／offsetTop 為準（同時監聽 visualViewport resize／scroll、隱藏輸入框 focus／focusout 與螢幕旋轉，並在鍵盤動畫後延遲重算）；軟鍵盤開啟時覆蓋圖層貼合可視區域，整支手機外框以原本的 `transform: scale(k)` 自動縮小到鍵盤上方（維持 0.25～1.5 倍），不會只上移而裁掉內容；隱藏輸入框固定在可視區域內，避免瀏覽器自動捲走覆蓋層；鍵盤關閉後恢復原狀。\r\n" +
+		"- 手機模擬（390×844、mobile、DPR 1、觸控、行動版 UA）只在 AI 提交至收回期間套用；AI 操作期間維持桌面版，收回時清除模擬、還原 UA 並重新載入。語音聆聽與遠端接管互斥：進入遠端畫面即停止聆聽、關閉麥克風並隱藏語音 UI，關閉後恢復。\r\n" +
+		"- 一次只允許一個待接管分頁；再次提交取代上一個；分頁關閉、Space 結束、橋接中斷、準備逾時或引擎停止會自動清除。遠端畫面、網址與輸入不寫入日誌或存檔，日誌只記狀態變化。\r\n" +
+		"- 元件版本：主程式、NSIS 安裝程式 v20270101a；Voice 模組 v20270101a（新增 remote.js 與面板遠端控制區塊）；OpenTunnel 模組 v20261227a（未修改，沿用）；Service Worker Shell v20270101a1（新增 remote.js）；Sherpa 模型快取 v1；sherpa-onnx v2.0.4；opencc-js v1.4.2。\r\n" +
+		"\r\n" +
 		"v20261230a\r\n" +
 		"- 日誌：改為按日分檔 `logs\\voice-YYYY-MM-DD.log`，每次寫入檢查並刪除超過 7 天（含今天共保留 7 天）的日期檔。控制台日誌面板不再載入舊紀錄，只顯示開啟後的新訊息（最多 2,000 行）並修正 30,000 字元上限造成的截斷；新增「開啟日誌資料夾」按鈕，完整歷史請自行開啟檔案查看。\r\n" +
 		"- OpenCode 2.7.0：已實測通過（沿用 2.6.7 Rune 介面相容處理）。\r\n" +
 		"- 靜態資產快取：OpenCode 2.6.x／2.7.0 前端帶版本參數（`?v=`）的 JS／WASM 與 `snippets/` 模組，經本機閘道改寫為 `Cache-Control: public, max-age=31536000, immutable`，重開頁面不必再逐一 revalidate 穿過 OpenTunnel；未帶版本參數的字型、manifest、圖示與 API 維持原本 no-cache、不寫入快取。\r\n" +
 		"- 控制台版面：狀態、OpenCode、語音模型、Route、Windows 服務、驗證碼分頁與配對視窗的動態單行 Label 改為可省略（Ellipsis）並以 Tooltip 顯示全文，避免長訊息把視窗最小寬度撐大且無法縮回；切換分頁時不再自動全選文字框內容。\r\n" +
 		"- 結束流程：修正 Tray 右鍵「結束」後行程仍留在工作管理員的問題；關閉單一實例具名管道前先取消阻塞中的連線，避免視窗與引擎都已停止後行程卡在管道關閉。\r\n" +
-		"- 元件版本：主程式、NSIS 安裝程式 v20261230a；Voice 模組 v20261227b（未修改，沿用）；OpenTunnel 模組 v20261227a（未修改，沿用）；Service Worker Shell v20261227a1（未修改，沿用）；Sherpa 模型快取 v1；sherpa-onnx v2.0.4；opencc-js v1.4.2。\r\n" +
+		"- 元件版本：主程式、NSIS 安裝程式 v20261230a；Voice 模組 v20261227b（沿用）；OpenTunnel 模組 v20261227a（未修改，沿用）；Service Worker Shell v20261227a1（沿用）；Sherpa 模型快取 v1；sherpa-onnx v2.0.4；opencc-js v1.4.2。\r\n" +
 		"\r\n" +
 		"v20261227b\r\n" +
 		"- OpenCode 2.6.7（Rune）相容：HTML 路由強制 identity 編碼以確保注入，其他靜態資產／API 保留壓縮；配對驗證同時接受 Cookie 與 Authorization。\r\n" +
